@@ -373,8 +373,46 @@
   .tag-amber { background: rgba(245,158,11,0.18); color: #fcd34d; }
   .tag-red { background: rgba(239,68,68,0.18); color: #fca5a5; }
   .tag-blue { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+  .tag-purple { background: rgba(168,85,247,0.18); color: #d8b4fe; }
 
   canvas#perfCanvas { width: 100%; height: 220px; display: block; margin-top: 10px; }
+
+  /* Pill tabs (News, Logs, Drives) */
+  .pill-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .pill-tab {
+    padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+    color: #cbd5e1; cursor: pointer; transition: all 0.18s ease;
+  }
+  .pill-tab:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .pill-tab.active {
+    background: linear-gradient(135deg, var(--accent), #2563eb);
+    border-color: transparent; color: #fff;
+    box-shadow: 0 0 14px var(--accent-glow);
+  }
+
+  /* WizTree-style Treemap */
+  .treemap-wrap {
+    position: relative; width: 100%; height: 300px;
+    border-radius: 14px; overflow: hidden;
+    background: rgba(4, 9, 22, 0.72);
+    border: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 16px;
+  }
+  .tm-block {
+    position: absolute; box-sizing: border-box;
+    border: 1px solid rgba(6, 11, 25, 0.85);
+    padding: 6px 8px; overflow: hidden;
+    color: #fff; font-size: 11px; line-height: 1.25;
+    display: flex; flex-direction: column; justify-content: flex-start;
+    transition: filter 0.15s ease, transform 0.15s ease;
+    user-select: none;
+  }
+  .tm-block:hover { filter: brightness(1.22); z-index: 5; outline: 1px solid rgba(255,255,255,0.8); }
+  .tm-block.clickable { cursor: pointer; }
+  .tm-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
+  .tm-size { font-size: 10px; opacity: 0.9; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
+  .scroll-list { max-height: 520px; overflow-y: auto; padding-right: 4px; }
 
   @media (max-width: 1050px) {
     .grid-4 { grid-template-columns: repeat(2, 1fr); }
@@ -441,7 +479,7 @@
             <p>Твой компьютер под контролем. Мониторинг, обслуживание и безопасность — в одном месте.</p>
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:14px;">
               <button class="btn btn-primary" id="checkUpdateBtn" onclick="checkForUpdates(true)">🔄 Проверить обновления</button>
-              <span class="tag tag-blue" id="appVersionBadge">v1.0.3</span>
+              <span class="tag tag-blue" id="appVersionBadge">v1.0.4</span>
               <span id="updateStatus" style="font-size:12px; color:var(--muted);">Готово к проверке обновлений</span>
             </div>
           </div>
@@ -538,45 +576,42 @@
         <div class="grid-4">
           <div class="glass gauge-card">
             <div class="metric-name">CPU</div>
-            <div class="gauge-ring" style="background:conic-gradient(#38bdf8 21%, rgba(255,255,255,0.08) 0);">
-              <div class="gauge-inner">21%</div>
+            <div class="gauge-ring" id="asstCpuRing" style="background:conic-gradient(#38bdf8 21%, rgba(255,255,255,0.08) 0);">
+              <div class="gauge-inner" id="asstCpuVal">--%</div>
             </div>
             <div class="metric-desc">Процессор</div>
           </div>
           <div class="glass gauge-card">
             <div class="metric-name">RAM</div>
-            <div class="gauge-ring" style="background:conic-gradient(#10b981 16%, rgba(255,255,255,0.08) 0);">
-              <div class="gauge-inner">16%</div>
+            <div class="gauge-ring" id="asstRamRing" style="background:conic-gradient(#10b981 16%, rgba(255,255,255,0.08) 0);">
+              <div class="gauge-inner" id="asstRamVal">--%</div>
             </div>
-            <div class="metric-desc">14.8 ГБ из 95.9 ГБ</div>
+            <div class="metric-desc" id="asstRamDesc">Загрузка...</div>
           </div>
           <div class="glass gauge-card">
             <div class="metric-name">Диск (C:)</div>
-            <div class="gauge-ring" style="background:conic-gradient(#a855f7 79%, rgba(255,255,255,0.08) 0);">
-              <div class="gauge-inner">79%</div>
+            <div class="gauge-ring" id="asstDiskRing" style="background:conic-gradient(#a855f7 79%, rgba(255,255,255,0.08) 0);">
+              <div class="gauge-inner" id="asstDiskVal">--%</div>
             </div>
-            <div class="metric-desc">378.3 ГБ из 476.3 ГБ</div>
+            <div class="metric-desc" id="asstDiskDesc">Загрузка...</div>
           </div>
           <div class="glass gauge-card">
-            <div class="metric-name">Сеть</div>
-            <div class="gauge-ring" style="background:conic-gradient(#f59e0b 12%, rgba(255,255,255,0.08) 0);">
-              <div class="gauge-inner" style="font-size:15px;">85 КБ/с</div>
+            <div class="metric-name">Процессов</div>
+            <div class="gauge-ring" style="background:conic-gradient(#f59e0b 100%, rgba(255,255,255,0.08) 0);">
+              <div class="gauge-inner" id="asstProcCount">--</div>
             </div>
-            <div class="metric-desc">20 КБ/с отдача</div>
+            <div class="metric-desc">Топ по памяти</div>
           </div>
         </div>
 
         <div class="glass">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
             <h3>Активные процессы</h3>
-            <span style="font-size:11px; color:var(--muted);">Фоновое обновление • 10 секунд</span>
+            <button class="btn" onclick="loadProcesses()">🔄 Обновить</button>
           </div>
-          <div class="row-item"><span><strong>NVDisplay.Container.exe</strong></span><span>CPU: 14.2% &nbsp;|&nbsp; Память: 1.0 ГБ &nbsp;|&nbsp; PID: 2816</span></div>
-          <div class="row-item"><span><strong>Gemini.exe</strong></span><span>CPU: 11.6% &nbsp;|&nbsp; Память: 655.6 МБ &nbsp;|&nbsp; PID: 21512</span></div>
-          <div class="row-item"><span><strong>MsMpEng.exe</strong></span><span>CPU: 3.6% &nbsp;|&nbsp; Память: 528.2 МБ &nbsp;|&nbsp; PID: 4884</span></div>
-          <div class="row-item"><span><strong>ChatGPT.exe</strong></span><span>CPU: 0.4% &nbsp;|&nbsp; Память: 501.5 МБ &nbsp;|&nbsp; PID: 18036</span></div>
-          <div class="row-item"><span><strong>PowerToys.PowerLauncher.exe</strong></span><span>CPU: 0.2% &nbsp;|&nbsp; Память: 394.1 МБ &nbsp;|&nbsp; PID: 14644</span></div>
-          <div class="row-item"><span><strong>browser.exe</strong></span><span>CPU: 0.2% &nbsp;|&nbsp; Память: 384.3 МБ &nbsp;|&nbsp; PID: 14284</span></div>
+          <div id="procList" class="scroll-list">
+            <div style="color:var(--muted); font-size:13px; padding:14px;">Загрузка процессов...</div>
+          </div>
         </div>
       </section>
 
@@ -610,21 +645,28 @@
 
       <!-- 4. UNINSTALL MASTER -->
       <section class="tab-panel" id="tab-uninstall">
-        <div style="display:flex; gap:12px; margin-bottom:14px;">
-          <input type="text" id="appSearch" placeholder="Поиск программы..." style="flex:1;" oninput="filterApps()">
-          <button class="btn" onclick="filterApps()">Обновить список</button>
+        <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="appSearch" placeholder="Поиск по названию или издателю..." style="flex:1; min-width:220px;" oninput="filterApps()">
+          <select id="appSort" onchange="filterApps()">
+            <option value="name">Сортировка: По имени</option>
+            <option value="size">Сортировка: По размеру</option>
+          </select>
+          <span class="tag tag-blue" id="appTotalBadge">Найдено: 0</span>
+          <button class="btn" onclick="loadInstalledApps()">🔄 Обновить список</button>
         </div>
         <div class="grid-2">
-          <div class="glass" id="appList"></div>
+          <div class="glass scroll-list" id="appList">
+            <div style="color:var(--muted); font-size:13px; padding:14px;">Загрузка установленных программ...</div>
+          </div>
           <div class="glass" style="display:flex; flex-direction:column; justify-content:space-between;">
             <div>
-              <div style="font-size:11px; color:var(--muted); margin-bottom:12px;">ДЕЙСТВИЕ</div>
+              <div style="font-size:11px; color:var(--muted); margin-bottom:12px;">ИНФОРМАЦИЯ О ПРОГРАММЕ</div>
               <h3 id="selAppName">Выберите программу</h3>
-              <p id="selAppMeta" style="font-size:12px; color:var(--muted); margin-top:6px;">Информация о версии, размере и издателе появится здесь.</p>
+              <p id="selAppMeta" style="font-size:12px; color:var(--muted); margin-top:8px; line-height:1.6;">Информация о версии, размере, издателе и команде удаления появится здесь.</p>
             </div>
             <div style="margin-top:24px;">
-              <button class="btn btn-danger" style="width:100%;" onclick="uninstallSelected()">Удалить программу</button>
-              <div style="font-size:11px; color:var(--muted); text-align:center; margin-top:8px;">Удаление запускается только после подтверждения.</div>
+              <button class="btn btn-danger" style="width:100%;" onclick="uninstallSelected()">🗑️ Удалить программу</button>
+              <div style="font-size:11px; color:var(--muted); text-align:center; margin-top:8px;">Запускает штатный деинсталлятор Windows после подтверждения.</div>
             </div>
           </div>
         </div>
@@ -633,103 +675,103 @@
       <!-- 5. АВТОЗАГРУЗКА -->
       <section class="tab-panel" id="tab-startup">
         <div class="glass">
-          <h3 style="margin-bottom:14px;">Программы в автозагрузке Windows</h3>
-          <div class="row-item"><span><strong>Steam</strong> — Игровой клиент (Высокое влияние)</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
-          <div class="row-item"><span><strong>Discord</strong> — Голосовой чат (Среднее влияние)</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
-          <div class="row-item"><span><strong>PowerToys</strong> — Системные утилиты (Низкое влияние)</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
-          <div class="row-item"><span><strong>Adobe Creative Cloud</strong> — Фоновая служба</span><label class="switch"><input type="checkbox"><span class="slider"></span></label></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <h3>Программы в автозагрузке Windows</h3>
+              <span class="tag tag-blue" id="startupCountBadge">0</span>
+            </div>
+            <button class="btn" onclick="loadStartupItems()">🔄 Обновить</button>
+          </div>
+          <div id="startupList" class="scroll-list">
+            <div style="color:var(--muted); font-size:13px; padding:14px;">Загрузка автозагрузки...</div>
+          </div>
         </div>
       </section>
 
       <!-- 6. ПОДОЗРИТЕЛЬНЫЕ -->
       <section class="tab-panel" id="tab-suspicious">
-        <div class="glass" style="text-align:center; padding:48px 20px;">
-          <div style="font-size:48px; margin-bottom:12px;">🛡️</div>
-          <h2 style="color:#6ee7b7; margin-bottom:8px;">Угроз не обнаружено</h2>
-          <p style="color:var(--muted); font-size:13px; margin-bottom:18px;">Все запущенные процессы имеют доверенную цифровую подпись или безопасное поведение.</p>
-          <button class="btn btn-primary" onclick="alert('Быстрая проверка завершена: чисто!')">Запустить проверку</button>
+        <div class="glass" style="text-align:center; padding:36px 20px;">
+          <div style="font-size:48px; margin-bottom:10px;" id="secIcon">🛡️</div>
+          <h2 style="color:#6ee7b7; margin-bottom:8px;" id="secTitle">Готово к проверке</h2>
+          <p style="color:var(--muted); font-size:13px; margin-bottom:18px;" id="secDesc">Проверяет активные процессы в папках Temp и их цифровую подпись Authenticode.</p>
+          <button class="btn btn-primary" id="secBtn" onclick="executeSecurityCheck()">🔍 Запустить проверку</button>
+          <div id="secResults" style="text-align:left; margin-top:18px;"></div>
         </div>
       </section>
 
       <!-- 7. МОНИТОР СЕТИ -->
       <section class="tab-panel" id="tab-network">
-        <div class="grid-equal-2">
-          <div class="glass" style="text-align:center;"><div style="font-size:12px; color:var(--muted);">↓ СКАЧИВАНИЕ</div><div style="font-size:32px; font-weight:800; color:var(--accent); margin-top:4px;">3.4 МБ/с</div></div>
-          <div class="glass" style="text-align:center;"><div style="font-size:12px; color:var(--muted);">↑ ОТПРАВКА</div><div style="font-size:32px; font-weight:800; color:var(--purple); margin-top:4px;">420 КБ/с</div></div>
-        </div>
         <div class="glass">
-          <h3 style="margin-bottom:12px;">Активные соединения</h3>
-          <div class="row-item"><span><strong>xray.exe</strong></span><span>127.0.0.1:52388 &nbsp;<span class="tag tag-green">ESTABLISHED</span></span></div>
-          <div class="row-item"><span><strong>RobloxPlayerBeta.exe</strong></span><span>127.0.0.1:61767 &nbsp;<span class="tag tag-green">ESTABLISHED</span></span></div>
-          <div class="row-item"><span><strong>Gemini.exe</strong></span><span>127.0.0.1:10809 &nbsp;<span class="tag tag-green">ESTABLISHED</span></span></div>
-          <div class="row-item"><span><strong>EpicGamesLauncher.exe</strong></span><span>44.220.97.140:443 &nbsp;<span class="tag tag-green">ESTABLISHED</span></span></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <h3>Активные TCP-соединения</h3>
+              <span class="tag tag-green" id="netCountBadge">0</span>
+            </div>
+            <button class="btn" onclick="loadNetworkConnections()">🔄 Обновить</button>
+          </div>
+          <div id="netList" class="scroll-list">
+            <div style="color:var(--muted); font-size:13px; padding:14px;">Загрузка соединений...</div>
+          </div>
         </div>
       </section>
 
       <!-- 8. ЖУРНАЛ WINDOWS -->
       <section class="tab-panel" id="tab-logs">
         <div class="glass">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-            <h3>Журнал событий Windows</h3>
-            <span class="tag tag-blue">Загружено: 4</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <h3>Журнал событий Windows</h3>
+              <span class="tag tag-blue" id="logsCountBadge">0</span>
+            </div>
+            <button class="btn" onclick="loadWindowsLogs()">🔄 Обновить</button>
           </div>
-          <div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
-            <div><span class="tag tag-amber">Предупреждение</span> &nbsp;<strong>Microsoft-Windows-DistributedCOM • ID 10016</strong></div>
-            <div style="font-size:12px; color:var(--muted);">Параметры разрешений по умолчанию для компьютера не дают разрешения локальной активации для COM-сервера.</div>
+          <div class="pill-tabs" id="logFilters">
+            <button class="pill-tab active" onclick="setLogFilter('all', this)">Все</button>
+            <button class="pill-tab" onclick="setLogFilter('error', this)">Ошибки</button>
+            <button class="pill-tab" onclick="setLogFilter('warn', this)">Предупреждения</button>
           </div>
-          <div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
-            <div><span class="tag tag-amber">Предупреждение</span> &nbsp;<strong>Microsoft-Windows-DNS-Client • ID 1014</strong></div>
-            <div style="font-size:12px; color:var(--muted);">Разрешение имен для узла events.myweb3id.io истекло после отсутствия ответа от DNS-серверов.</div>
-          </div>
-          <div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
-            <div><span class="tag tag-red">Ошибка</span> &nbsp;<strong>Application Error • ID 1000</strong></div>
-            <div style="font-size:12px; color:var(--muted);">Имя сбойного приложения: GameBarFTServer.exe, версия: 7.326.11042.0, код исключения: 0xc0000005.</div>
+          <div id="logsList" class="scroll-list">
+            <div style="color:var(--muted); font-size:13px; padding:14px;">Загрузка журнала Windows...</div>
           </div>
         </div>
       </section>
 
-      <!-- 9. АНАЛИЗ ДИСКА -->
+      <!-- 9. АНАЛИЗ ДИСКА (WIZTREE) -->
       <section class="tab-panel" id="tab-disk">
         <div class="glass">
-          <h3 style="margin-bottom:14px;">Анализ диска (C:) — 378.3 ГБ / 476.3 ГБ</h3>
-          <div class="row-item" style="flex-direction:column; align-items:stretch; gap:6px;">
-            <div style="display:flex; justify-content:space-between;"><span>🎮 Games / Steam</span><strong>184.2 ГБ</strong></div>
-            <div class="bar-bg"><div class="bar-fill" style="width:48%; background:var(--accent);"></div></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <div>
+              <h3>Анализ диска (WizTree-режим)</h3>
+              <div style="font-size:11px; color:var(--muted);" id="diskPathLabel">Выберите диск для визуальной карты пространства</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn" id="diskUpBtn" onclick="scanDiskUp()" disabled>⬅ Назад</button>
+              <button class="btn btn-primary" onclick="scanDisk(currentDiskPath)">🔍 Сканировать</button>
+            </div>
           </div>
-          <div class="row-item" style="flex-direction:column; align-items:stretch; gap:6px;">
-            <div style="display:flex; justify-content:space-between;"><span>📁 Users / Загрузки и медиа</span><strong>92.5 ГБ</strong></div>
-            <div class="bar-bg"><div class="bar-fill" style="width:24%; background:var(--purple);"></div></div>
+          <div class="pill-tabs" id="driveTabs"></div>
+          <div id="diskSummary" style="font-size:12px; color:var(--muted); margin-bottom:10px;">Готово к сканированию. Кликните на любую папку на карте, чтобы открыть её.</div>
+          <div class="treemap-wrap" id="diskTreemap">
+            <div style="display:flex; align-items:center; justify-content:center; height:100%; color:var(--muted); font-size:13px;">Нажмите «Сканировать» или выберите диск выше</div>
           </div>
-          <div class="row-item" style="flex-direction:column; align-items:stretch; gap:6px;">
-            <div style="display:flex; justify-content:space-between;"><span>🪟 Windows и системные файлы</span><strong>64.1 ГБ</strong></div>
-            <div class="bar-bg"><div class="bar-fill" style="width:17%; background:var(--green);"></div></div>
-          </div>
-          <div class="row-item" style="flex-direction:column; align-items:stretch; gap:6px;">
-            <div style="display:flex; justify-content:space-between;"><span>📦 Program Files</span><strong>37.5 ГБ</strong></div>
-            <div class="bar-bg"><div class="bar-fill" style="width:10%; background:var(--amber);"></div></div>
-          </div>
+          <div id="diskList" class="scroll-list"></div>
         </div>
       </section>
 
       <!-- 10. НОВОСТИ -->
       <section class="tab-panel" id="tab-news">
         <div class="glass">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
             <h3>Актуальные новости</h3>
-            <button class="btn" onclick="alert('Лента новостей обновлена!')">Обновить новости</button>
+            <button class="btn" onclick="renderNews(currentNewsCat)">🔄 Обновить ленту</button>
           </div>
-          <div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
-            <span class="tag tag-blue">ТЕХНОЛОГИИ • 12:00</span>
-            <strong>Вышло крупное обновление драйверов NVIDIA с улучшением производительности в играх</strong>
+          <div class="pill-tabs" id="newsTabs">
+            <button class="pill-tab active" data-cat="esports" onclick="switchNewsTab('esports', this)">🎮 Киберспорт</button>
+            <button class="pill-tab" data-cat="world" onclick="switchNewsTab('world', this)">🌍 Мировые</button>
+            <button class="pill-tab" data-cat="russia" onclick="switchNewsTab('russia', this)">🇷🇺 РФ</button>
+            <button class="pill-tab" data-cat="streamers" onclick="switchNewsTab('streamers', this)">📺 Стримеры</button>
           </div>
-          <div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
-            <span class="tag tag-amber">КИБЕРБЕЗОПАСНОСТЬ • 11:58</span>
-            <strong>В МВД предупредили о новой схеме мошенников с новогодними рассылками</strong>
-          </div>
-          <div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
-            <span class="tag tag-green">СОФТ • 11:45</span>
-            <strong>Tauri 2.0 стал самым популярным легким фреймворком для Windows-утилит</strong>
-          </div>
+          <div id="newsList"></div>
         </div>
       </section>
 
@@ -782,6 +824,12 @@
       document.getElementById('tab-' + tab).classList.add('active');
       document.getElementById('pageTitle').textContent = titles[tab][0];
       document.getElementById('pageSub').textContent = titles[tab][1];
+      if (tab === 'uninstall' && !appsLoaded) loadInstalledApps();
+      if (tab === 'assistant' && !procsLoaded) loadProcesses();
+      if (tab === 'startup' && !startupLoaded) loadStartupItems();
+      if (tab === 'network' && !netLoaded) loadNetworkConnections();
+      if (tab === 'logs' && !logsLoaded) loadWindowsLogs();
+      if (tab === 'disk' && !drivesLoaded) loadDrives();
     });
   });
 
@@ -944,44 +992,395 @@
     `;
   }
 
-  // Uninstall Master
-  const apps = [
-    { name: 'Adobe Creative Cloud', ver: '6.9.1.1', size: '775.1 МБ', pub: 'Adobe Inc.' },
-    { name: 'Age of Civilizations II', ver: '1.0453_ELA', size: '2.1 МБ', pub: 'GOG.com' },
-    { name: 'Antigravity 2.42.0', ver: '2.42.0', size: '648.8 МБ', pub: 'Google' },
-    { name: 'Battle.net', ver: '1.18', size: '412.0 МБ', pub: 'Blizzard Entertainment' },
-    { name: 'Among Us', ver: '2026.1', size: '510.4 МБ', pub: 'Innersloth' }
-  ];
+  const invokeTauri = (cmd, args = {}) => {
+    if (window.__TAURI__?.core?.invoke) return window.__TAURI__.core.invoke(cmd, args);
+    return Promise.reject(new Error('Доступно только в установленном приложении Tauri'));
+  };
+
+  function escHtml(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes || bytes <= 0) return '0 Б';
+    const units = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'];
+    let i = 0; let n = Number(bytes);
+    while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+    return (i >= 2 ? n.toFixed(1) : Math.round(n)) + ' ' + units[i];
+  }
+
+  // ===== PC ASSISTANT (real processes & gauges) =====
+  let procsLoaded = false;
+  async function loadProcesses() {
+    const list = document.getElementById('procList');
+    try {
+      const data = await invokeTauri('get_processes');
+      procsLoaded = true;
+      const cpu = Math.min(100, Math.max(0, data.cpuPercent || 0));
+      const ram = Math.min(100, Math.max(0, data.ramPercent || 0));
+      document.getElementById('asstCpuVal').textContent = cpu + '%';
+      document.getElementById('asstCpuRing').style.background = `conic-gradient(var(--accent) ${cpu}%, rgba(255,255,255,0.08) 0)`;
+      document.getElementById('asstRamVal').textContent = ram + '%';
+      document.getElementById('asstRamRing').style.background = `conic-gradient(#10b981 ${ram}%, rgba(255,255,255,0.08) 0)`;
+      document.getElementById('asstRamDesc').textContent = `${data.ramUsedGb} ГБ из ${data.ramTotalGb} ГБ`;
+      const procs = data.processes || [];
+      document.getElementById('asstProcCount').textContent = procs.length;
+      list.innerHTML = procs.map(p =>
+        `<div class="row-item"><span><strong>${escHtml(p.name)}.exe</strong></span><span style="color:var(--muted); font-variant-numeric:tabular-nums;">RAM: <strong style="color:#fff;">${p.memMb} МБ</strong> &nbsp;|&nbsp; CPU: ${p.cpuSec} с &nbsp;|&nbsp; PID: ${p.pid}</span></div>`
+      ).join('') || '<div style="color:var(--muted); padding:12px;">Процессы не найдены.</div>';
+      // Update C: gauge too
+      const drives = await invokeTauri('get_drives').catch(() => []);
+      const c = (drives || []).find(d => String(d.name).toUpperCase().startsWith('C'));
+      if (c && c.total > 0) {
+        const pct = Math.round((c.used / c.total) * 100);
+        document.getElementById('asstDiskVal').textContent = pct + '%';
+        document.getElementById('asstDiskRing').style.background = `conic-gradient(#a855f7 ${pct}%, rgba(255,255,255,0.08) 0)`;
+        document.getElementById('asstDiskDesc').textContent = `${formatBytes(c.used)} из ${formatBytes(c.total)}`;
+      }
+    } catch (e) {
+      list.innerHTML = `<div style="color:#fca5a5; padding:12px;">${escHtml(e.message || e)}</div>`;
+    }
+  }
+
+  // ===== UNINSTALL MASTER (ALL real Windows programs) =====
+  let apps = [];
+  let appsLoaded = false;
   let selectedApp = null;
+
+  async function loadInstalledApps() {
+    const list = document.getElementById('appList');
+    list.innerHTML = '<div style="color:var(--muted); font-size:13px; padding:14px;">Сканирование реестра Windows...</div>';
+    try {
+      apps = await invokeTauri('list_installed_apps');
+      appsLoaded = true;
+      filterApps();
+    } catch (e) {
+      list.innerHTML = `<div style="color:#fca5a5; padding:14px;">Не удалось загрузить программы: ${escHtml(e.message || e)}</div>`;
+    }
+  }
+
   function filterApps() {
     const q = (document.getElementById('appSearch').value || '').toLowerCase();
+    const sortBy = document.getElementById('appSort').value || 'name';
     const list = document.getElementById('appList');
+    let filtered = apps.filter(a =>
+      (a.name || '').toLowerCase().includes(q) || (a.publisher || '').toLowerCase().includes(q)
+    );
+    if (sortBy === 'size') filtered.sort((a, b) => (b.sizeKb || 0) - (a.sizeKb || 0));
+    else filtered.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ru'));
+
+    document.getElementById('appTotalBadge').textContent = `Найдено: ${filtered.length}`;
+    if (!filtered.length) {
+      list.innerHTML = '<div style="color:var(--muted); font-size:13px; padding:14px;">Программы не найдены.</div>';
+      return;
+    }
+
     list.innerHTML = '';
-    apps.filter(a => a.name.toLowerCase().includes(q)).forEach(a => {
+    filtered.forEach(a => {
+      const sizeStr = a.sizeKb > 0 ? formatBytes(a.sizeKb * 1024) : '—';
       const div = document.createElement('div');
-      div.className = 'row-item' + (selectedApp === a.name ? ' selected' : '');
-      div.innerHTML = `<div><strong>${a.name}</strong><div style="font-size:11px;color:var(--muted);">${a.pub} • v${a.ver}</div></div><span>${a.size}</span>`;
+      div.className = 'row-item' + (selectedApp && selectedApp.name === a.name ? ' selected' : '');
+      div.innerHTML = `<div style="min-width:0; padding-right:10px;"><strong style="display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(a.name)}</strong><div style="font-size:11px;color:var(--muted);">${escHtml(a.publisher || 'Неизвестно')}${a.version ? ' • v' + escHtml(a.version) : ''}</div></div><span style="white-space:nowrap; font-variant-numeric:tabular-nums;">${sizeStr}</span>`;
       div.onclick = () => {
-        selectedApp = a.name;
+        selectedApp = a;
         document.getElementById('selAppName').textContent = a.name;
-        document.getElementById('selAppMeta').textContent = `Издатель: ${a.pub} | Версия: ${a.ver} | Размер: ${a.size}`;
+        document.getElementById('selAppMeta').innerHTML =
+          `Издатель: <strong>${escHtml(a.publisher || 'Неизвестно')}</strong><br>` +
+          `Версия: <strong>${escHtml(a.version || '—')}</strong><br>` +
+          `Размер: <strong>${sizeStr}</strong><br>` +
+          `Деинсталлятор: <span style="color:${a.uninstall ? 'var(--green)' : 'var(--amber)'};">${a.uninstall ? 'Доступен' : 'Не указан'}</span>`;
         filterApps();
       };
       list.appendChild(div);
     });
   }
-  filterApps();
-  function uninstallSelected() {
+
+  async function uninstallSelected() {
     if (!selectedApp) return alert('Сначала выберите программу из списка.');
-    if (confirm(`Удалить «${selectedApp}»?`)) {
-      const idx = apps.findIndex(a => a.name === selectedApp);
-      if (idx > -1) apps.splice(idx, 1);
-      selectedApp = null;
-      document.getElementById('selAppName').textContent = 'Выберите программу';
-      document.getElementById('selAppMeta').textContent = 'Программа удалена из списка.';
-      filterApps();
+    if (!selectedApp.uninstall) return alert('У этой программы не указана команда удаления в реестре.');
+    if (!confirm(`Запустить удаление «${selectedApp.name}»?`)) return;
+    try {
+      await invokeTauri('uninstall_app', { uninstallString: selectedApp.uninstall });
+    } catch (e) {
+      alert('Ошибка запуска деинсталлятора: ' + (e.message || e));
     }
   }
+
+  // ===== STARTUP (real registry Run entries) =====
+  let startupLoaded = false;
+  async function loadStartupItems() {
+    const list = document.getElementById('startupList');
+    try {
+      const items = await invokeTauri('list_startup_items');
+      startupLoaded = true;
+      document.getElementById('startupCountBadge').textContent = items.length;
+      list.innerHTML = items.map(it =>
+        `<div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">` +
+        `<div style="display:flex; width:100%; justify-content:space-between; gap:8px;"><strong>${escHtml(it.name)}</strong><span class="tag tag-blue">${escHtml(it.location)}</span></div>` +
+        `<div style="font-size:11px; color:var(--muted); word-break:break-all;">${escHtml(it.command)}</div></div>`
+      ).join('') || '<div style="color:var(--muted); padding:14px;">Записи автозагрузки не найдены.</div>';
+    } catch (e) {
+      list.innerHTML = `<div style="color:#fca5a5; padding:14px;">${escHtml(e.message || e)}</div>`;
+    }
+  }
+
+  // ===== SECURITY CHECK (real Authenticode check on Temp procs) =====
+  async function executeSecurityCheck() {
+    const btn = document.getElementById('secBtn');
+    const title = document.getElementById('secTitle');
+    const desc = document.getElementById('secDesc');
+    const res = document.getElementById('secResults');
+    btn.disabled = true;
+    desc.textContent = 'Проверка запущенных процессов...';
+    try {
+      const out = await invokeTauri('run_security_check');
+      const flagged = out.flagged || [];
+      if (!flagged.length) {
+        document.getElementById('secIcon').textContent = '🛡️';
+        title.textContent = 'Угроз не обнаружено';
+        title.style.color = '#6ee7b7';
+        desc.textContent = `Проверено уникальных процессов: ${out.checked}. Подозрительных неподписанных файлов в Temp не найдено.`;
+        res.innerHTML = '';
+      } else {
+        document.getElementById('secIcon').textContent = '⚠️';
+        title.textContent = `Найдено объектов для внимания: ${flagged.length}`;
+        title.style.color = '#fcd34d';
+        desc.textContent = `Проверено процессов: ${out.checked}. Проверьте файлы ниже:`;
+        res.innerHTML = flagged.map(f =>
+          `<div class="row-item" style="flex-direction:column; align-items:flex-start; gap:3px;">` +
+          `<div><strong>${escHtml(f.name)}.exe</strong> (PID ${f.pid}) <span class="tag tag-amber">${escHtml(f.status)}</span></div>` +
+          `<div style="font-size:11px; color:var(--muted); word-break:break-all;">${escHtml(f.path)}</div></div>`
+        ).join('');
+      }
+    } catch (e) {
+      desc.textContent = 'Ошибка проверки: ' + (e.message || e);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ===== NETWORK CONNECTIONS (real TCP Established) =====
+  let netLoaded = false;
+  async function loadNetworkConnections() {
+    const list = document.getElementById('netList');
+    try {
+      const conns = await invokeTauri('get_network_connections');
+      netLoaded = true;
+      document.getElementById('netCountBadge').textContent = conns.length;
+      list.innerHTML = conns.map(c =>
+        `<div class="row-item"><span><strong>${escHtml(c.process)}</strong> <span style="color:var(--muted); font-size:11px;">(PID ${c.pid})</span></span>` +
+        `<span style="font-variant-numeric:tabular-nums; font-size:12px;">${escHtml(c.remote)} &nbsp;<span class="tag tag-green">${escHtml(c.state)}</span></span></div>`
+      ).join('') || '<div style="color:var(--muted); padding:14px;">Активных соединений не найдено.</div>';
+    } catch (e) {
+      list.innerHTML = `<div style="color:#fca5a5; padding:14px;">${escHtml(e.message || e)}</div>`;
+    }
+  }
+
+  // ===== WINDOWS EVENT LOGS (real Application & System events) =====
+  let allLogs = [];
+  let logsLoaded = false;
+  let currentLogFilter = 'all';
+
+  async function loadWindowsLogs() {
+    const list = document.getElementById('logsList');
+    list.innerHTML = '<div style="color:var(--muted); padding:14px;">Чтение журнала событий Windows...</div>';
+    try {
+      allLogs = await invokeTauri('get_windows_logs');
+      logsLoaded = true;
+      renderLogs();
+    } catch (e) {
+      list.innerHTML = `<div style="color:#fca5a5; padding:14px;">${escHtml(e.message || e)}</div>`;
+    }
+  }
+
+  function setLogFilter(mode, btn) {
+    currentLogFilter = mode;
+    document.querySelectorAll('#logFilters .pill-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderLogs();
+  }
+
+  function renderLogs() {
+    const list = document.getElementById('logsList');
+    const items = allLogs.filter(ev => {
+      if (currentLogFilter === 'error') return ev.levelNum === 2;
+      if (currentLogFilter === 'warn') return ev.levelNum === 3;
+      return true;
+    });
+    document.getElementById('logsCountBadge').textContent = items.length;
+    list.innerHTML = items.map(ev => {
+      const isErr = ev.levelNum === 2;
+      const cls = isErr ? 'tag-red' : 'tag-amber';
+      const lbl = isErr ? 'Ошибка' : 'Предупреждение';
+      return `<div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">` +
+        `<div><span class="tag ${cls}">${lbl}</span> &nbsp;<strong>${escHtml(ev.source)} • ID ${ev.id}</strong> <span style="color:var(--muted); font-size:11px;">(${escHtml(ev.time)})</span></div>` +
+        `<div style="font-size:12px; color:var(--muted);">${escHtml(ev.message)}</div></div>`;
+    }).join('') || '<div style="color:var(--muted); padding:14px;">Событий по фильтру не найдено.</div>';
+  }
+
+  // ===== WIZTREE-STYLE DISK ANALYZER =====
+  let drivesLoaded = false;
+  let currentDiskPath = 'C:\\';
+  let currentParentPath = null;
+  const tmColors = ['#2563eb','#7c3aed','#0891b2','#059669','#d97706','#db2777','#4f46e5','#0d9488','#ca8a04','#e11d48'];
+
+  async function loadDrives() {
+    const tabs = document.getElementById('driveTabs');
+    try {
+      const drives = await invokeTauri('get_drives');
+      drivesLoaded = true;
+      tabs.innerHTML = drives.map((d, idx) =>
+        `<button class="pill-tab ${idx === 0 ? 'active' : ''}" onclick="selectDrive('${escHtml(d.name).replace(/\\/g,'\\\\')}', this)">💾 ${escHtml(d.name)} (${formatBytes(d.used)} / ${formatBytes(d.total)})</button>`
+      ).join('');
+      if (drives.length) {
+        currentDiskPath = drives[0].name;
+        scanDisk(currentDiskPath);
+      }
+    } catch (e) {
+      tabs.innerHTML = `<span style="color:#fca5a5; font-size:12px;">${escHtml(e.message || e)}</span>`;
+    }
+  }
+
+  function selectDrive(drivePath, btn) {
+    document.querySelectorAll('#driveTabs .pill-tab').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    scanDisk(drivePath);
+  }
+
+  function scanDiskUp() {
+    if (currentParentPath) scanDisk(currentParentPath);
+  }
+
+  function layoutTreemap(items, x, y, w, h, total) {
+    const rects = [];
+    let rx = x, ry = y, rw = w, rh = h;
+    let remaining = items.filter(i => i.size > 0);
+    let remTotal = total || remaining.reduce((s, i) => s + i.size, 0);
+
+    for (let i = 0; i < remaining.length; i++) {
+      const item = remaining[i];
+      if (rw <= 2 || rh <= 2 || remTotal <= 0) break;
+      const ratio = item.size / remTotal;
+      if (rw >= rh) {
+        const bw = i === remaining.length - 1 ? rw : Math.max(2, rw * ratio);
+        rects.push({ item, x: rx, y: ry, w: bw, h: rh });
+        rx += bw; rw -= bw;
+      } else {
+        const bh = i === remaining.length - 1 ? rh : Math.max(2, rh * ratio);
+        rects.push({ item, x: rx, y: ry, w: rw, h: bh });
+        ry += bh; rh -= bh;
+      }
+      remTotal -= item.size;
+    }
+    return rects;
+  }
+
+  async function scanDisk(path) {
+    currentDiskPath = path;
+    const label = document.getElementById('diskPathLabel');
+    const summary = document.getElementById('diskSummary');
+    const tm = document.getElementById('diskTreemap');
+    const list = document.getElementById('diskList');
+    const upBtn = document.getElementById('diskUpBtn');
+
+    label.textContent = path;
+    summary.textContent = '⏳ Сканирование папки...';
+    tm.innerHTML = '<div style="display:flex; align-items:center; justify-content:center; height:100%; color:var(--accent); font-size:13px;">⏳ Построение карты WizTree...</div>';
+    try {
+      const data = await invokeTauri('scan_disk_usage', { path });
+      currentParentPath = data.parent || null;
+      upBtn.disabled = !currentParentPath;
+      const items = data.items || [];
+      const total = data.totalSize || 1;
+      summary.textContent = `Просканировано: ${formatBytes(data.totalSize)} • Элементов: ${items.length}${data.truncated ? ' (достигнут быстрый лимит 120 000 файлов)' : ''}`;
+
+      // Render interactive Treemap
+      const rectW = tm.clientWidth || 760;
+      const rectH = tm.clientHeight || 300;
+      const topItems = items.slice(0, 22).filter(i => i.size > 0);
+      const rects = layoutTreemap(topItems, 0, 0, rectW, rectH, topItems.reduce((s,i)=>s+i.size,0));
+      tm.innerHTML = '';
+      rects.forEach((r, idx) => {
+        const el = document.createElement('div');
+        el.className = 'tm-block' + (r.item.isDir ? ' clickable' : '');
+        const pct = ((r.item.size / total) * 100).toFixed(1);
+        el.style.left = r.x + 'px';
+        el.style.top = r.y + 'px';
+        el.style.width = r.w + 'px';
+        el.style.height = r.h + 'px';
+        el.style.background = tmColors[idx % tmColors.length];
+        el.title = `${r.item.name} — ${formatBytes(r.item.size)} (${pct}%) • ${r.item.files} ф.`;
+        if (r.w > 46 && r.h > 28) {
+          el.innerHTML = `<div class="tm-name">${r.item.isDir ? '📁 ' : '📄 '}${escHtml(r.item.name)}</div><div class="tm-size">${formatBytes(r.item.size)} (${pct}%)</div>`;
+        }
+        if (r.item.isDir) {
+          el.onclick = () => scanDisk(r.item.path);
+        }
+        tm.appendChild(el);
+      });
+
+      // Render proportional bar list below
+      list.innerHTML = items.map((it, idx) => {
+        const pct = Math.max(0.5, (it.size / total) * 100);
+        const color = tmColors[idx % tmColors.length];
+        const clickAttr = it.isDir ? `style="cursor:pointer; flex-direction:column; align-items:stretch; gap:6px;" onclick="scanDisk('${escHtml(it.path).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')"` : `style="flex-direction:column; align-items:stretch; gap:6px;"`;
+        return `<div class="row-item" ${clickAttr}>` +
+          `<div style="display:flex; justify-content:space-between; gap:10px;"><span>${it.isDir ? '📁' : '📄'} <strong>${escHtml(it.name)}</strong> <span style="color:var(--muted); font-size:11px;">${it.files} ф.</span></span>` +
+          `<strong style="font-variant-numeric:tabular-nums;">${formatBytes(it.size)} (${pct.toFixed(1)}%)</strong></div>` +
+          `<div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, pct)}%; background:${color};"></div></div></div>`;
+      }).join('') || '<div style="color:var(--muted); padding:14px;">Папка пуста или недоступна.</div>';
+    } catch (e) {
+      summary.textContent = 'Ошибка сканирования: ' + (e.message || e);
+      tm.innerHTML = `<div style="display:flex; align-items:center; justify-content:center; height:100%; color:#fca5a5; font-size:13px;">${escHtml(e.message || e)}</div>`;
+    }
+  }
+
+  // ===== NEWS (4 separate category tabs) =====
+  const newsData = {
+    esports: [
+      { tag: 'CS2', cls: 'tag-blue', time: 'Сегодня', title: 'Крупные решафлы перед зимним сезоном CS2: топовые команды обновляют составы' },
+      { tag: 'DOTA 2', cls: 'tag-purple', time: 'Сегодня', title: 'Итоги ключевых турниров декабря и обзор меты нового патча' },
+      { tag: 'VALORANT', cls: 'tag-green', time: 'Вчера', title: 'Команды показали новые стратегии на обновлённом пуле карт перед VCT 2027' },
+      { tag: 'КИБЕРСПОРТ', cls: 'tag-amber', time: 'Вчера', title: 'Анонсированы даты первых LAN-турниров весны 2027 с призовым фондом свыше $1 млн' }
+    ],
+    world: [
+      { tag: 'ТЕХНОЛОГИИ', cls: 'tag-blue', time: 'Сегодня', title: 'NVIDIA и AMD представили свежие драйверы с оптимизацией трассировки и апскейлинга' },
+      { tag: 'ИИ', cls: 'tag-purple', time: 'Сегодня', title: 'Новое поколение локальных и облачных ИИ-моделей ускоряет работу разработчиков на Windows' },
+      { tag: 'СОФТ', cls: 'tag-green', time: 'Вчера', title: 'Tauri 2.0 продолжает набирать популярность как лёгкая альтернатива Electron' },
+      { tag: 'БЕЗОПАСНОСТЬ', cls: 'tag-amber', time: 'Вчера', title: 'Эксперты напомнили об обновлении браузеров и проверке автообновлений перед праздниками' }
+    ],
+    russia: [
+      { tag: 'РФ • ТЕХ', cls: 'tag-blue', time: 'Сегодня', title: 'Российские ИТ-сервисы подвели итоги года и анонсировали обновления на 2027 год' },
+      { tag: 'РФ • ИГРЫ', cls: 'tag-green', time: 'Сегодня', title: 'Отечественные студии показали свежие трейлеры инди- и ПК-проектов к зимнему релизу' },
+      { tag: 'КИБЕРБЕЗОПАСНОСТЬ', cls: 'tag-amber', time: 'Вчера', title: 'Предупреждение о сезонных фишинговых рассылках под видом новогодних акций' },
+      { tag: 'ИНТЕРНЕТ', cls: 'tag-purple', time: 'Вчера', title: 'Крупные провайдеры расширяют каналы перед пиковыми новогодними нагрузками' }
+    ],
+    streamers: [
+      { tag: 'TWITCH', cls: 'tag-purple', time: 'Сегодня', title: 'Топовые стримеры запускают новогодние марафоны и шоу-матчи с подписчиками' },
+      { tag: 'YOUTUBE', cls: 'tag-red', time: 'Сегодня', title: 'Итоги года от игровых и техно-блогеров: лучшие сборки ПК и игры 2026 года' },
+      { tag: 'СООБЩЕСТВО', cls: 'tag-blue', time: 'Вчера', title: 'Самые популярные клипы недели на Twitch и Kick собрали миллионы просмотров' },
+      { tag: 'ШОУ', cls: 'tag-green', time: 'Вчера', title: 'Зимний благотворительный стрим-фестиваль объединил десятки русскоязычных авторов' }
+    ]
+  };
+  let currentNewsCat = 'esports';
+
+  function switchNewsTab(cat, btn) {
+    currentNewsCat = cat;
+    document.querySelectorAll('#newsTabs .pill-tab').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderNews(cat);
+  }
+
+  function renderNews(cat) {
+    const list = document.getElementById('newsList');
+    const items = newsData[cat] || newsData.esports;
+    list.innerHTML = items.map(n =>
+      `<div class="row-item" style="flex-direction:column; align-items:flex-start; gap:5px;">` +
+      `<span class="tag ${n.cls}">${escHtml(n.tag)} • ${escHtml(n.time)}</span>` +
+      `<strong style="font-size:13.5px;">${escHtml(n.title)}</strong></div>`
+    ).join('');
+  }
+  renderNews('esports');
 
   function setAccent(color, glow) {
     document.documentElement.style.setProperty('--accent', color);
