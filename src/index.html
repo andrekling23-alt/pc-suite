@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PC Suite — Умный помощник ПК (Glassmorphism UI)</title>
+<style>
+  :root {
+    --bg-deep: #060b19;
+    --glass-bg: rgba(15, 25, 50, 0.52);
+    --glass-border: rgba(120, 170, 255, 0.16);
+    --glass-blur: 18px;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --accent-glow: rgba(56, 189, 248, 0.35);
+    --green: #10b981;
+    --purple: #a855f7;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text);
+    min-height: 100vh;
+    overflow: hidden;
+    display: flex;
+    position: relative;
+  }
+
+  /* Ambient glowing orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(110px);
+    opacity: 0.42;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .orb-1 { width: 420px; height: 420px; background: #1d4ed8; top: -100px; left: -80px; }
+  .orb-2 { width: 380px; height: 380px; background: #7e22ce; bottom: -100px; right: -60px; }
+  .orb-3 { width: 300px; height: 300px; background: #0284c7; top: 35%; left: 45%; opacity: 0.25; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 248px;
+    min-width: 248px;
+    background: rgba(8, 14, 30, 0.68);
+    backdrop-filter: blur(var(--glass-blur));
+    border-right: 1px solid var(--glass-border);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 14px;
+    z-index: 2;
+    height: 100vh;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 8px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 16px;
+  }
+  .brand-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.55);
+    font-weight: 800; font-size: 18px;
+  }
+  .brand-title { font-weight: 700; font-size: 15px; letter-spacing: 0.5px; }
+  .brand-sub { font-size: 10px; color: var(--muted); }
+
+  .nav-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    color: var(--muted); padding: 0 12px 8px; text-transform: uppercase;
+  }
+
+  .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
+  .nav-item {
+    display: flex; align-items: center; gap: 11px;
+    padding: 10px 12px; border-radius: 11px;
+    color: #cbd5e1; font-size: 13px; font-weight: 500;
+    cursor: pointer; border: 1px solid transparent;
+    transition: all 0.2s ease;
+  }
+  .nav-item:hover {
+    background: rgba(255,255,255,0.05);
+    color: #fff;
+  }
+  .nav-item.active {
+    background: linear-gradient(90deg, rgba(56,189,248,0.22), rgba(129,140,248,0.08));
+    border-color: rgba(56,189,248,0.45);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(56,189,248,0.18);
+  }
+  .nav-icon { font-size: 15px; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    font-size: 11px;
+  }
+  .status-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 8px var(--green); margin-right: 6px;
+  }
+
+  /* Main Area */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .topbar {
+    height: 68px;
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    background: rgba(8, 14, 30, 0.35);
+    backdrop-filter: blur(12px);
+  }
+  .page-title { font-size: 20px; font-weight: 700; }
+  .page-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+  .pill-ok {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(16,185,129,0.12);
+    border: 1px solid rgba(16,185,129,0.4);
+    color: #6ee7b7; font-size: 12px; font-weight: 600;
+    box-shadow: 0 0 14px rgba(16,185,129,0.2);
+  }
+  .clock { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 28px 36px;
+  }
+
+  .tab-panel { display: none; animation: fadeIn 0.25s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Glass Cards */
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  .hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(120deg, rgba(37, 99, 235, 0.24), rgba(15, 25, 50, 0.65) 60%, rgba(16, 185, 129, 0.14));
+    border-color: rgba(56, 189, 248, 0.28);
+    margin-bottom: 18px;
+  }
+  .hero h2 { font-size: 22px; margin-bottom: 6px; }
+  .hero p { color: #cbd5e1; font-size: 13px; }
+  .hero-badge {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px 22px; border-radius: 14px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 24px rgba(16,185,129,0.22);
+    min-width: 170px;
+  }
+  .hero-badge .check { font-size: 26px; color: #34d399; }
+  .hero-badge .lbl { font-size: 13px; font-weight: 700; color: #a7f3d0; margin-top: 2px; }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+  .grid-equal-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  .metric-card { position: relative; overflow: hidden; }
+  .metric-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .metric-name { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+  .metric-desc { font-size: 11px; color: var(--muted); }
+  .metric-val { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+  .bar-bg { height: 5px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+  /* Buttons */
+  .btn {
+    padding: 9px 18px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06); color: #fff; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn:hover { background: rgba(255,255,255,0.12); }
+  .btn-primary {
+    background: linear-gradient(135deg, #2563eb, #38bdf8);
+    border: none;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+  }
+  .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-danger {
+    background: linear-gradient(135deg, #dc2626, #f43f5e);
+    border: none;
+    box-shadow: 0 0 16px rgba(244, 63, 94, 0.35);
+  }
+
+  /* Gauges */
+  .gauge-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 22px 14px; }
+  .gauge-ring {
+    width: 112px; height: 112px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 10px 0; position: relative;
+  }
+  .gauge-inner {
+    width: 86px; height: 86px; border-radius: 50%;
+    background: rgba(10, 17, 36, 0.92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 19px;
+  }
+
+  /* Tables & Lists */
+  .row-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 14px; border-radius: 12px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 8px;
+    font-size: 13px;
+    transition: background 0.15s;
+  }
+  .row-item:hover { background: rgba(56, 189, 248, 0.08); border-color: rgba(56,189,248,0.25); }
+  .row-item.selected { background: rgba(56, 189, 248, 0.14); border-color: rgba(56,189,248,0.5); }
+
+  input[type="text"], select {
+    background: rgba(6, 12, 26, 0.7);
+    border: 1px solid var(--glass-border);
+    color: #fff; padding: 9px 14px; border-radius: 10px;
+    font-size: 13px; outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+
+  /* Calendar */
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; margin-top: 10px; }
+  .cal-head { font-size: 10px; color: var(--muted); font-weight: 700; padding-bottom: 4px; }
+  .cal-day {
+    padding: 7px 0; border-radius: 8px; font-size: 12px;
+    background: rgba(255,255,255,0.03);
+  }
+  .cal-day.today {
+    background: linear-gradient(135deg, #2563eb, #38bdf8);
+    font-weight: 700;
+    box-shadow: 0 0 14px rgba(56,189,248,0.5);
+  }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed rgba(56,189,248,0.45);
+    border-radius: 16px;
+    padding: 36px 20px;
+    text-align: center;
+    background: rgba(56,189,248,0.04);
+    margin-bottom: 14px;
+  }
+
+  /* Toggle Switch */
+  .switch {
+    position: relative; width: 42px; height: 22px; display: inline-block;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: rgba(255,255,255,0.14); border-radius: 999px; transition: .25s;
+  }
+  .slider:before {
+    content: ""; position: absolute; height: 16px; width: 16px; left: 3px; bottom: 3px;
+    background: white; border-radius: 50%; transition: .25s;
+  }
+  input:checked + .slider { background: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+  input:checked + .slider:before { transform: translateX(20px); }
+
+  .tag {
+    padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  }
+  .tag-green { background: rgba(16,185,129,0.18); color: #6ee7b7; }
+  .tag-amber { background: rgba(245,158,11,0.18); color: #fcd34d; }
+  .tag-red { background: rgba(239,68,68,0.18); color: #fca5a5; }
+  .tag-blue { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+
+  canvas#perfCanvas { width: 100%; height: 220px; display: block; margin-top: 10px; }
+
+  @media (max-width: 1050px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .grid-equal-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">PC</div>
+      <div>
+        <div class="brand-title">PC SUITE</div>
+        <div class="brand-sub">Умный помощник ПК</div>
+      </div>
+    </div>
+
+    <div class="nav-label">Разделы</div>
+    <nav class="nav" id="navMenu">
+      <div class="nav-item active" data-tab="home"><span class="nav-icon">🏠</span>Главная</div>
+      <div class="nav-item" data-tab="assistant"><span class="nav-icon">📊</span>PC Assistant</div>
+      <div class="nav-item" data-tab="duplicates"><span class="nav-icon">🔍</span>Duplicate Hunter</div>
+      <div class="nav-item" data-tab="uninstall"><span class="nav-icon">🗑️</span>Uninstall Master</div>
+      <div class="nav-item" data-tab="startup"><span class="nav-icon">🚀</span>Автозагрузка</div>
+      <div class="nav-item" data-tab="suspicious"><span class="nav-icon">⚠️</span>Подозрительные</div>
+      <div class="nav-item" data-tab="network"><span class="nav-icon">🌐</span>Монитор сети</div>
+      <div class="nav-item" data-tab="logs"><span class="nav-icon">📋</span>Журнал Windows</div>
+      <div class="nav-item" data-tab="disk"><span class="nav-icon">💾</span>Анализ диска</div>
+      <div class="nav-item" data-tab="news"><span class="nav-icon">📰</span>Новости</div>
+      <div class="nav-item" data-tab="settings"><span class="nav-icon">⚙️</span>Настройки</div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div><span class="status-dot"></span><strong>СИСТЕМА АКТИВНА</strong></div>
+      <div style="color:var(--muted); margin-top:4px;">Мониторинг работает в реальном времени</div>
+      <div style="color:#64748b; margin-top:4px; font-size:10px;">Engine: Tauri 2.0 / Glass UI</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <div class="page-title" id="pageTitle">Главная</div>
+        <div class="page-sub" id="pageSub">Обзор состояния компьютера и быстрый доступ к инструментам</div>
+      </div>
+      <div class="topbar-right">
+        <div class="pill-ok"><span class="status-dot"></span>СИСТЕМА В ПОРЯДКЕ</div>
+        <div class="clock" id="liveClock">12:00</div>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- 1. ГЛАВНАЯ -->
+      <section class="tab-panel active" id="tab-home">
+        <div class="glass hero">
+          <div>
+            <h2>Добро пожаловать в PC Suite!</h2>
+            <p>Твой компьютер под контролем. Мониторинг, обслуживание и безопасность — в одном месте.</p>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:14px;">
+              <button class="btn btn-primary" id="checkUpdateBtn" onclick="checkForUpdates(true)">🔄 Проверить обновления</button>
+              <span class="tag tag-blue" id="appVersionBadge">v1.0.2</span>
+              <span id="updateStatus" style="font-size:12px; color:var(--muted);">Готово к проверке обновлений</span>
+            </div>
+          </div>
+          <div class="hero-badge">
+            <div class="check">✓</div>
+            <div class="lbl">Система в порядке</div>
+            <div style="font-size:11px; color:var(--muted);">Мониторинг активен</div>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="glass metric-card">
+            <div class="metric-top">
+              <div><div class="metric-name">CPU</div><div class="metric-desc">Процессор</div></div>
+              <span class="tag tag-blue">Live</span>
+            </div>
+            <div class="metric-val" id="homeCpuVal">12%</div>
+            <div class="bar-bg"><div class="bar-fill" id="homeCpuBar" style="width:12%; background:var(--accent);"></div></div>
+          </div>
+          <div class="glass metric-card">
+            <div class="metric-top">
+              <div><div class="metric-name">RAM</div><div class="metric-desc">13.8 ГБ из 95.9 ГБ</div></div>
+              <span class="tag tag-green">OK</span>
+            </div>
+            <div class="metric-val" id="homeRamVal">14%</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:14%; background:var(--green);"></div></div>
+          </div>
+          <div class="glass metric-card">
+            <div class="metric-top">
+              <div><div class="metric-name">Диск (C:)</div><div class="metric-desc">378.3 ГБ из 476.3 ГБ</div></div>
+              <span class="tag tag-amber">79%</span>
+            </div>
+            <div class="metric-val">79%</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:79%; background:var(--purple);"></div></div>
+          </div>
+          <div class="glass metric-card">
+            <div class="metric-top">
+              <div><div class="metric-name">Сеть</div><div class="metric-desc">Трафик в реальном времени</div></div>
+              <span class="tag tag-amber">Net</span>
+            </div>
+            <div class="metric-val" id="homeNetVal">49 КБ/с</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:28%; background:var(--amber);"></div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="glass">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <h3 style="font-size:15px;">Производительность</h3>
+                <div style="font-size:11px; color:var(--muted);">История загрузки CPU и RAM</div>
+              </div>
+              <span class="tag tag-green">● LIVE</span>
+            </div>
+            <canvas id="perfCanvas" width="600" height="220"></canvas>
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:8px;">
+              <span><span style="color:#38bdf8;">━</span> CPU &nbsp;&nbsp; <span style="color:#c084fc;">━</span> RAM</span>
+              <span>Время работы: 01:10</span>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="glass">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="font-size:14px;">Календарь</h3>
+                <span style="font-size:11px; color:var(--accent); font-weight:700;">ДЕКАБРЬ 2026</span>
+              </div>
+              <div class="cal-grid" id="calendarGrid"></div>
+              <div style="margin-top:12px; padding:10px 12px; border-radius:10px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); font-size:12px;">
+                <div style="color:#fcd34d; font-size:10px; font-weight:700;" id="memeDayTitle">🎉 МЕМНЫЙ ДЕНЬ СЕГОДНЯ (26 ДЕК)</div>
+                <div style="margin-top:2px;" id="memeDayText">День коробок после подарков 📦</div>
+              </div>
+            </div>
+
+            <div class="glass" style="display:flex; align-items:center; justify-content:space-between;">
+              <div>
+                <div style="font-size:12px; color:var(--muted);">Погода • Красноярск, Россия</div>
+                <div style="display:flex; align-items:center; gap:10px; margin-top:4px;">
+                  <span style="font-size:28px; font-weight:800;">-7°</span>
+                  <div style="font-size:12px;">
+                    <div>❄️ Снег</div>
+                    <div style="color:var(--muted); font-size:11px;">Ощущается -13.3° • влажность 77%</div>
+                  </div>
+                </div>
+              </div>
+              <button class="btn btn-primary" onclick="alert('Погода обновлена!')">Обновить</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PC ASSISTANT -->
+      <section class="tab-panel" id="tab-assistant">
+        <div class="grid-4">
+          <div class="glass gauge-card">
+            <div class="metric-name">CPU</div>
+            <div class="gauge-ring" style="background:conic-gradient(#38bdf8 21%, rgba(255,255,255,0.08) 0);">
+              <div class="gauge-inner">21%</div>
+            </div>
+            <div class="metric-desc">Процессор</div>
+          </div>
+          <div class="glass gauge-card">
+            <div class="metric-name">RAM</div>
+            <div class="gauge-ring" style="background:conic-gradient(#10b981 16%, rgba(255,255,255,0.08) 0);">
+              <div class="gauge-inner">16%</div>
+            </div>
+            <div class="metric-desc">14.8 ГБ из 95.9 ГБ</div>
+          </div>
+          <div class="glass gauge-card">
+            <div class="metric-name">Диск (C:)</div>
+            <div class="gauge-ring" style="background:conic-gradient(#a855f7 79%, rgba(255,255,255,0.08) 0);">
+              <div class="gauge-inner">79%</div>
+            </div>
+            <div class="metric-desc">378.3 ГБ из 476.3 ГБ</div>
+          </div>
+          <div class="glass gauge-card">
+            <div class="metric-name">Сеть</div>
+            <div class="gauge-ring" style="background:conic-gradient(#f59e0b 12%, rgba(255,255,255,0.08) 0);">
+              <div class="gauge-inner" style="font-size:15px;">85 КБ/с</div>
+            </div>
+            <div class="metric-desc">20 КБ/с отдача</div>
+          </div>
+        </div>
+
+        <div class="glass">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3>Активные процессы</h3>
+            <span style="font-size:11px; color:var(--muted);">Фоновое обновление • 10 секунд</span>
+          </div>
+          <div class="row-item"><span><strong>NVDisplay.Container.exe</strong></span><span>CPU: 14.2% &nbsp;|&nbsp; Память: 1.0 ГБ &nbsp;|&nbsp; PID: 2816</span></div>
+          <div class="row-item"><span><strong>Gemini.exe</strong></span><span>CPU: 11.6% &nbsp;|&nbsp; Память: 655.6 МБ &nbsp;|&nbsp; PID: 21512</span></div>
+          <div class="row-item"><span><strong>MsMpEng.exe</strong></span><span>CPU: 3.6% &nbsp;|&nbsp; Память: 528.2 МБ &nbsp;|&nbsp; PID: 4884</span></div>
+          <div class="row-item"><span><strong>ChatGPT.exe</strong></span><span>CPU: 0.4% &nbsp;|&nbsp; Память: 501.5 МБ &nbsp;|&nbsp; PID: 18036</span></div>
+          <div class="row-item"><span><strong>PowerToys.PowerLauncher.exe</strong></span><span>CPU: 0.2% &nbsp;|&nbsp; Память: 394.1 МБ &nbsp;|&nbsp; PID: 14644</span></div>
+          <div class="row-item"><span><strong>browser.exe</strong></span><span>CPU: 0.2% &nbsp;|&nbsp; Память: 384.3 МБ &nbsp;|&nbsp; PID: 14284</span></div>
+        </div>
+      </section>
+
+      <!-- 3. DUPLICATE HUNTER -->
+      <section class="tab-panel" id="tab-duplicates">
+        <div class="grid-equal-2">
+          <div class="glass">
+            <h3 style="margin-bottom:12px;">Папка для проверки</h3>
+            <div class="dropzone">
+              <div style="font-size:32px; margin-bottom:8px;">📁</div>
+              <div id="dupFolderLabel" style="font-size:13px; color:#cbd5e1; margin-bottom:12px;">Перетащите папку сюда или выберите папку</div>
+              <button class="btn" onclick="document.getElementById('dupFolderLabel').textContent='D:\\Фото\\Архив_2026'">Выбрать папку</button>
+              <button class="btn btn-primary" onclick="runDupScan()">Начать поиск</button>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted);">
+              <input type="checkbox" checked> Сравнивать по содержимому (SHA-256)
+            </label>
+          </div>
+          <div class="glass" style="display:flex; flex-direction:column; justify-content:center;">
+            <div style="font-size:12px; color:var(--muted);">РЕЗУЛЬТАТ СКАНИРОВАНИЯ</div>
+            <div style="font-size:48px; font-weight:800; color:var(--accent); margin:6px 0;" id="dupCount">0</div>
+            <div style="font-size:13px;" id="dupStatus">Нажмите «Начать поиск» для проверки дубликатов.</div>
+            <div style="font-size:11px; color:var(--muted); margin-top:8px;">Файлы перемещаются в Корзину Windows после подтверждения.</div>
+          </div>
+        </div>
+        <div class="glass">
+          <h3 style="margin-bottom:12px;">Группы дубликатов</h3>
+          <div id="dupResults"><div style="color:var(--muted); font-size:13px; padding:18px; text-align:center;">Пока нет результатов.</div></div>
+        </div>
+      </section>
+
+      <!-- 4. UNINSTALL MASTER -->
+      <section class="tab-panel" id="tab-uninstall">
+        <div style="display:flex; gap:12px; margin-bottom:14px;">
+          <input type="text" id="appSearch" placeholder="Поиск программы..." style="flex:1;" oninput="filterApps()">
+          <button class="btn" onclick="filterApps()">Обновить список</button>
+        </div>
+        <div class="grid-2">
+          <div class="glass" id="appList"></div>
+          <div class="glass" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:11px; color:var(--muted); margin-bottom:12px;">ДЕЙСТВИЕ</div>
+              <h3 id="selAppName">Выберите программу</h3>
+              <p id="selAppMeta" style="font-size:12px; color:var(--muted); margin-top:6px;">Информация о версии, размере и издателе появится здесь.</p>
+            </div>
+            <div style="margin-top:24px;">
+              <button class="btn btn-danger" style="width:100%;" onclick="uninstallSelected()">Удалить программу</button>
+              <div style="font-size:11px; color:var(--muted); text-align:center; margin-top:8px;">Удаление запускается только после подтверждения.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. АВТОЗАГРУЗКА -->
+      <section class="tab-panel" id="tab-startup">
+        <div class="glass">
+          <h3 style="margin-bottom:14px;">Программы в автозагрузке Windows</h3>
+          <div class="row-item"><span><strong>Steam</strong> — Игровой клиент (Высокое влияние)</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+          <div class="row-item"><span><strong>Discord</strong> — Голосовой чат (Среднее влияние)</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+          <div class="row-item"><span><strong>PowerToys</strong> — Системные утилиты (Низкое влияние)</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+          <div class="row-item"><span><strong>Adobe Creative Cloud</strong> — Фоновая служба</span><label class="switch"><input type="checkbox"><span class="slider"></span></label></div>
+        </div>
+      </section>
+
+      <!-- 6. ПОДОЗРИТЕЛЬНЫЕ -->
+      <section class="tab-panel" id="tab-suspicious">
+        <div class="glass" style="text-align:center; padding:48px 20px;">
+          <div style="font-size:48px; margin-bottom:12px;">🛡️</div>
+          <h2 style="color:#6ee7b7; margin-bottom:8px;">Угроз не обнаружено</h2>
+          <p style="color:var(--muted); font-size:13px; margin-bottom:18px;">Все запущенные процессы имеют доверенную цифровую подпись или безопасное поведение.</p>
+          <button class="btn btn-primary" onclick="alert('Быстрая проверка завершена: чисто!')">Запустить проверку</button>
+        </div>
+      </section>
+
+      <!-- 7. МОНИТОР СЕТИ -->
+      <section class="tab-panel" id="tab-network">
+        <div class="grid-equal-2">
+          <div class="glass" style="text-align:center;"><div style="font-size:12px; color:var(--muted);">↓ СКАЧИВАНИЕ</div><div style="font-size:32px; font-weight:800; color:var(--accent); margin-top:4px;">3.4 МБ/с</div></div>
+          <div class="glass" style="text-align:center;"><div style="font-size:12px; color:var(--muted);">↑ ОТПРАВКА</div><div style="font-size:32px; font-weight:800; color:var(--purple); margin-top:4px;">420 КБ/с</div></div>
+        </div>
+        <div class="glass">
+          <h3 style="margin-bottom:12px;">Активные соединения</h3>
+          <div class="row-item"><span><strong>xray.exe</strong></span><span>127.0.0.1:52388 &nbsp;<span class="tag tag-green">ESTABLISHED</span></span></div>
+          <div class="row-item"><span><strong>RobloxPlayerBeta.exe</strong></span><span>127.0.0.1:61767 &nbsp;<span class="tag tag-green">ESTABLISHED</span></span></div>
+          <div class="row-item"><span><strong>Gemini.exe</strong></span><span>127.0.0.1:10809 &nbsp;<span class="tag tag-green">ESTABLISHED</span></span></div>
+          <div class="row-item"><span><strong>EpicGamesLauncher.exe</strong></span><span>44.220.97.140:443 &nbsp;<span class="tag tag-green">ESTABLISHED</span></span></div>
+        </div>
+      </section>
+
+      <!-- 8. ЖУРНАЛ WINDOWS -->
+      <section class="tab-panel" id="tab-logs">
+        <div class="glass">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3>Журнал событий Windows</h3>
+            <span class="tag tag-blue">Загружено: 4</span>
+          </div>
+          <div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+            <div><span class="tag tag-amber">Предупреждение</span> &nbsp;<strong>Microsoft-Windows-DistributedCOM • ID 10016</strong></div>
+            <div style="font-size:12px; color:var(--muted);">Параметры разрешений по умолчанию для компьютера не дают разрешения локальной активации для COM-сервера.</div>
+          </div>
+          <div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+            <div><span class="tag tag-amber">Предупреждение</span> &nbsp;<strong>Microsoft-Windows-DNS-Client • ID 1014</strong></div>
+            <div style="font-size:12px; color:var(--muted);">Разрешение имен для узла events.myweb3id.io истекло после отсутствия ответа от DNS-серверов.</div>
+          </div>
+          <div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+            <div><span class="tag tag-red">Ошибка</span> &nbsp;<strong>Application Error • ID 1000</strong></div>
+            <div style="font-size:12px; color:var(--muted);">Имя сбойного приложения: GameBarFTServer.exe, версия: 7.326.11042.0, код исключения: 0xc0000005.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. АНАЛИЗ ДИСКА -->
+      <section class="tab-panel" id="tab-disk">
+        <div class="glass">
+          <h3 style="margin-bottom:14px;">Анализ диска (C:) — 378.3 ГБ / 476.3 ГБ</h3>
+          <div class="row-item" style="flex-direction:column; align-items:stretch; gap:6px;">
+            <div style="display:flex; justify-content:space-between;"><span>🎮 Games / Steam</span><strong>184.2 ГБ</strong></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:48%; background:var(--accent);"></div></div>
+          </div>
+          <div class="row-item" style="flex-direction:column; align-items:stretch; gap:6px;">
+            <div style="display:flex; justify-content:space-between;"><span>📁 Users / Загрузки и медиа</span><strong>92.5 ГБ</strong></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:24%; background:var(--purple);"></div></div>
+          </div>
+          <div class="row-item" style="flex-direction:column; align-items:stretch; gap:6px;">
+            <div style="display:flex; justify-content:space-between;"><span>🪟 Windows и системные файлы</span><strong>64.1 ГБ</strong></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:17%; background:var(--green);"></div></div>
+          </div>
+          <div class="row-item" style="flex-direction:column; align-items:stretch; gap:6px;">
+            <div style="display:flex; justify-content:space-between;"><span>📦 Program Files</span><strong>37.5 ГБ</strong></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:10%; background:var(--amber);"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. НОВОСТИ -->
+      <section class="tab-panel" id="tab-news">
+        <div class="glass">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3>Актуальные новости</h3>
+            <button class="btn" onclick="alert('Лента новостей обновлена!')">Обновить новости</button>
+          </div>
+          <div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+            <span class="tag tag-blue">ТЕХНОЛОГИИ • 12:00</span>
+            <strong>Вышло крупное обновление драйверов NVIDIA с улучшением производительности в играх</strong>
+          </div>
+          <div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+            <span class="tag tag-amber">КИБЕРБЕЗОПАСНОСТЬ • 11:58</span>
+            <strong>В МВД предупредили о новой схеме мошенников с новогодними рассылками</strong>
+          </div>
+          <div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+            <span class="tag tag-green">СОФТ • 11:45</span>
+            <strong>Tauri 2.0 стал самым популярным легким фреймворком для Windows-утилит</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. НАСТРОЙКИ -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="glass" style="max-width:640px;">
+          <h3 style="margin-bottom:16px;">Настройки интерфейса Glassmorphism</h3>
+          <div class="row-item">
+            <span>Сила размытия стекла (Backdrop Blur)</span>
+            <input type="range" min="4" max="32" value="18" oninput="document.documentElement.style.setProperty('--glass-blur', this.value + 'px')">
+          </div>
+          <div class="row-item">
+            <span>Акцентный цвет темы</span>
+            <div style="display:flex; gap:8px;">
+              <button class="btn" style="background:#38bdf8; width:28px; height:28px; padding:0;" onclick="setAccent('#38bdf8','rgba(56,189,248,0.35)')"></button>
+              <button class="btn" style="background:#a855f7; width:28px; height:28px; padding:0;" onclick="setAccent('#a855f7','rgba(168,85,247,0.35)')"></button>
+              <button class="btn" style="background:#10b981; width:28px; height:28px; padding:0;" onclick="setAccent('#10b981','rgba(16,185,129,0.35)')"></button>
+            </div>
+          </div>
+          <div class="row-item">
+            <span>Автообновление мониторинга</span>
+            <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+  const titles = {
+    home: ["Главная", "Обзор состояния компьютера и быстрый доступ к инструментам"],
+    assistant: ["PC Assistant", "Мониторинг ресурсов и активных процессов"],
+    duplicates: ["Duplicate Hunter", "Поиск одинаковых файлов и безопасное освобождение места"],
+    uninstall: ["Uninstall Master", "Управление установленными приложениями Windows"],
+    startup: ["Автозагрузка", "Управление программами, запускаемыми вместе с Windows"],
+    suspicious: ["Подозрительные приложения", "Анализ безопасности и проверка цифровых подписей"],
+    network: ["Монитор сети", "Текущая скорость передачи данных и активные соединения"],
+    logs: ["Журнал Windows", "Ошибки и предупреждения из системных журналов"],
+    disk: ["Анализ диска", "Обзор папок и файлов по занимаемому месту"],
+    news: ["Новости", "Киберспорт, технологии и актуальные события"],
+    settings: ["Настройки", "Персонализация интерфейса и параметров работы"]
+  };
+
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      item.classList.add('active');
+      const tab = item.dataset.tab;
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.getElementById('pageTitle').textContent = titles[tab][0];
+      document.getElementById('pageSub').textContent = titles[tab][1];
+    });
+  });
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('liveClock').textContent = now.toTimeString().slice(0,5);
+  }
+  updateClock(); setInterval(updateClock, 10000);
+
+  // Calendar Dec 2026 + Meme Day selector
+  const memeDays = {
+    1: "День первого открытия холодильника зимой 🧊",
+    2: "День поиска второго носка 🧦",
+    3: "День «начну с понедельника» (в среду) 📅",
+    4: "День внезапного вдохновения на уборку 🧹",
+    5: "День горячего чая, который снова остыл ☕",
+    6: "День «я просто гляну одним глазком» 👀",
+    7: "День 47 открытых вкладок в браузере 🌐",
+    8: "День перезагрузки роутера 🔄",
+    9: "День споров с автоисправлением 📱",
+    10: "День внезапного желания всё переименовать 📁",
+    11: "День «это точно последний фикс» 🛠️",
+    12: "День идеального скриншота 🖼️",
+    13: "День загадочного шума кулера 💨",
+    14: "День сохранения как final_final_v2.zip 💾",
+    15: "День проверки обновлений каждые 5 минут 🔍",
+    16: "День гирлянд, запутанных в 4D 🎄",
+    17: "День мандаринового настроения 🍊",
+    18: "День чистой папки «Загрузки» (нет) 📥",
+    19: "День «у меня на ПК всё работает» 💻",
+    20: "День уютного кодинга под снег ❄️",
+    21: "День самой длинной ночи и длинной сборки 🌙",
+    22: "День горячих клавиш и холодного кофе ⌨️",
+    23: "День успешного бэкапа (почти) 🛟",
+    24: "День предновогоднего рефакторинга ✨",
+    25: "День блестящей мишуры повсюду 🎊",
+    26: "День коробок после подарков 📦",
+    27: "День внезапного порядка на рабочем столе 🖥️",
+    28: "День «осталось только запушить тег» 🚀",
+    29: "День салатного планирования 🥗",
+    30: "День финального релиза года 🏆",
+    31: "День вечного «уже скоро!» 🎆"
+  };
+  const cal = document.getElementById('calendarGrid');
+  ['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'].forEach(d => cal.innerHTML += `<div class="cal-head">${d}</div>`);
+  cal.innerHTML += '<div></div>'; // Dec 1, 2026 is Tuesday
+  for (let d = 1; d <= 31; d++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-day' + (d === 26 ? ' today' : '');
+    cell.style.cursor = 'pointer';
+    cell.textContent = d;
+    cell.addEventListener('click', () => {
+      cal.querySelectorAll('.cal-day').forEach(el => el.classList.remove('today'));
+      cell.classList.add('today');
+      document.getElementById('memeDayTitle').textContent =
+        d === 26 ? '🎉 МЕМНЫЙ ДЕНЬ СЕГОДНЯ (26 ДЕК)' : `🎉 МЕМНЫЙ ДЕНЬ (${d} ДЕК)`;
+      document.getElementById('memeDayText').textContent = memeDays[d] || 'День хорошего настроения 😊';
+    });
+    cal.appendChild(cell);
+  }
+
+  // Live Canvas Chart
+  const canvas = document.getElementById('perfCanvas');
+  const ctx = canvas.getContext('2d');
+  let cpuHist = Array(30).fill(14).map(() => 8 + Math.random()*18);
+  let ramHist = Array(30).fill(16);
+
+  function drawChart() {
+    cpuHist.shift(); cpuHist.push(8 + Math.random()*22);
+    ramHist.shift(); ramHist.push(14 + Math.random()*4);
+    const lastCpu = Math.round(cpuHist[cpuHist.length-1]);
+    document.getElementById('homeCpuVal').textContent = lastCpu + '%';
+    document.getElementById('homeCpuBar').style.width = lastCpu + '%';
+    document.getElementById('homeNetVal').textContent = Math.round(30 + Math.random()*60) + ' КБ/с';
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    for (let y = 40; y < 220; y += 45) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(600,y); ctx.stroke(); }
+
+    const drawLine = (data, color) => {
+      ctx.beginPath();
+      ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+      data.forEach((v, i) => {
+        const x = (i / (data.length - 1)) * 600;
+        const y = 210 - (v / 100) * 190;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    };
+    drawLine(ramHist, '#c084fc');
+    drawLine(cpuHist, '#38bdf8');
+  }
+  drawChart(); setInterval(drawChart, 1400);
+
+  // Duplicate Hunter
+  function runDupScan() {
+    document.getElementById('dupCount').textContent = '3';
+    document.getElementById('dupStatus').textContent = 'Найдено 3 группы дубликатов (148.4 МБ можно освободить).';
+    document.getElementById('dupResults').innerHTML = `
+      <div class="row-item"><span><strong>D:\Фото\Горы_2026.jpg</strong> (3 копии)</span><span class="tag tag-amber">3.6 МБ</span></div>
+      <div class="row-item"><span><strong>D:\Архив\setup_backup.zip</strong> (2 копии)</span><span class="tag tag-amber">124.0 МБ</span></div>
+      <div class="row-item"><span><strong>D:\Документы\отчет_финал.pdf</strong> (2 копии)</span><span class="tag tag-amber">20.8 МБ</span></div>
+    `;
+  }
+
+  // Uninstall Master
+  const apps = [
+    { name: 'Adobe Creative Cloud', ver: '6.9.1.1', size: '775.1 МБ', pub: 'Adobe Inc.' },
+    { name: 'Age of Civilizations II', ver: '1.0453_ELA', size: '2.1 МБ', pub: 'GOG.com' },
+    { name: 'Antigravity 2.42.0', ver: '2.42.0', size: '648.8 МБ', pub: 'Google' },
+    { name: 'Battle.net', ver: '1.18', size: '412.0 МБ', pub: 'Blizzard Entertainment' },
+    { name: 'Among Us', ver: '2026.1', size: '510.4 МБ', pub: 'Innersloth' }
+  ];
+  let selectedApp = null;
+  function filterApps() {
+    const q = (document.getElementById('appSearch').value || '').toLowerCase();
+    const list = document.getElementById('appList');
+    list.innerHTML = '';
+    apps.filter(a => a.name.toLowerCase().includes(q)).forEach(a => {
+      const div = document.createElement('div');
+      div.className = 'row-item' + (selectedApp === a.name ? ' selected' : '');
+      div.innerHTML = `<div><strong>${a.name}</strong><div style="font-size:11px;color:var(--muted);">${a.pub} • v${a.ver}</div></div><span>${a.size}</span>`;
+      div.onclick = () => {
+        selectedApp = a.name;
+        document.getElementById('selAppName').textContent = a.name;
+        document.getElementById('selAppMeta').textContent = `Издатель: ${a.pub} | Версия: ${a.ver} | Размер: ${a.size}`;
+        filterApps();
+      };
+      list.appendChild(div);
+    });
+  }
+  filterApps();
+  function uninstallSelected() {
+    if (!selectedApp) return alert('Сначала выберите программу из списка.');
+    if (confirm(`Удалить «${selectedApp}»?`)) {
+      const idx = apps.findIndex(a => a.name === selectedApp);
+      if (idx > -1) apps.splice(idx, 1);
+      selectedApp = null;
+      document.getElementById('selAppName').textContent = 'Выберите программу';
+      document.getElementById('selAppMeta').textContent = 'Программа удалена из списка.';
+      filterApps();
+    }
+  }
+
+  function setAccent(color, glow) {
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--accent-glow', glow);
+  }
+
+  function setUpdateStatus(text, color = 'var(--muted)') {
+    const el = document.getElementById('updateStatus');
+    if (el) {
+      el.textContent = text;
+      el.style.color = color;
+    }
+  }
+
+  async function initAppVersion() {
+    const badge = document.getElementById('appVersionBadge');
+    if (!badge) return;
+    try {
+      if (window.__TAURI__?.app?.getVersion) {
+        const ver = await window.__TAURI__.app.getVersion();
+        badge.textContent = `v${ver}`;
+      }
+    } catch (e) {
+      console.log('Версия приложения:', e);
+    }
+  }
+
+  async function checkForUpdates(manual = false) {
+    const btn = document.getElementById('checkUpdateBtn');
+    if (btn) btn.disabled = true;
+    try {
+      if (!window.__TAURI__ || !window.__TAURI__.updater) {
+        setUpdateStatus(
+          manual ? 'Проверка обновлений доступна только в установленном приложении Tauri.' : 'Режим предпросмотра (без Tauri updater)',
+          'var(--amber)'
+        );
+        return;
+      }
+
+      setUpdateStatus('⏳ Проверка обновлений...', 'var(--accent)');
+      const update = await window.__TAURI__.updater.check();
+
+      if (update) {
+        setUpdateStatus(`🚀 Доступна версия ${update.version}`, '#fcd34d');
+        const ok = confirm(`Доступна новая версия ${update.version}! Обновить сейчас?`);
+        if (ok) {
+          setUpdateStatus(`⬇️ Загрузка и установка v${update.version}...`, 'var(--accent)');
+          await update.downloadAndInstall();
+          setUpdateStatus(`✅ Обновление v${update.version} установлено. Перезапустите PC Suite.`, 'var(--green)');
+          alert('Обновление установлено. Перезапустите программу.');
+        } else {
+          setUpdateStatus(`Доступно обновление v${update.version} (отложено)`, '#fcd34d');
+        }
+      } else {
+        setUpdateStatus('✅ У вас установлена последняя версия', 'var(--green)');
+        if (manual) alert('У вас уже установлена последняя версия PC Suite.');
+      }
+    } catch (e) {
+      const msg = e?.message || String(e);
+      setUpdateStatus(`⚠️ Ошибка проверки: ${msg}`, '#f87171');
+      console.log('Проверка обновлений:', e);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  initAppVersion();
+  checkForUpdates(false);
+</script>
+</body>
+</html>
