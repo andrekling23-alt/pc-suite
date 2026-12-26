@@ -414,6 +414,191 @@
   .tm-size { font-size: 10px; opacity: 0.9; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
   .scroll-list { max-height: 520px; overflow-y: auto; padding-right: 4px; }
 
+  /* ===== THEME SWITCHER CARDS ===== */
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .theme-card {
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.03);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: left;
+    color: var(--text);
+  }
+  .theme-card:hover { border-color: rgba(255,255,255,0.3); transform: translateY(-2px); }
+  .theme-card.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 18px var(--accent-glow);
+    background: rgba(255,255,255,0.07);
+  }
+  .theme-preview {
+    height: 46px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .theme-card-title { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .theme-card-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* ===== THEME 2: LIQUID GLASS (iOS 26 / macOS Tahoe) ===== */
+  html[data-theme="liquid"] body {
+    background:
+      radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.38), transparent 45%),
+      radial-gradient(circle at 86% 20%, rgba(168, 85, 247, 0.34), transparent 45%),
+      radial-gradient(circle at 52% 92%, rgba(59, 130, 246, 0.32), transparent 50%),
+      #091126;
+  }
+  html[data-theme="liquid"] .glass {
+    background: linear-gradient(145deg, rgba(255,255,255,0.13), rgba(255,255,255,0.04));
+    border: 1px solid rgba(255,255,255,0.26);
+    border-radius: 26px;
+    backdrop-filter: blur(26px) saturate(165%);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.28), inset 0 1.5px 0 rgba(255,255,255,0.38), inset 0 -1px 0 rgba(255,255,255,0.08);
+  }
+  html[data-theme="liquid"] .sidebar {
+    background: rgba(255,255,255,0.07);
+    backdrop-filter: blur(28px) saturate(170%);
+    border-right: 1px solid rgba(255,255,255,0.22);
+    border-radius: 0 24px 24px 0;
+  }
+  html[data-theme="liquid"] .btn { border-radius: 999px; }
+  html[data-theme="liquid"] .row-item {
+    border-radius: 16px;
+    background: rgba(255,255,255,0.06);
+    border-color: rgba(255,255,255,0.16);
+  }
+
+  /* ===== THEME 3: BENTO DASHBOARD (Apple / Linear) ===== */
+  html[data-theme="bento"] {
+    --bg-deep: #0a0c10;
+    --glass-bg: #11141c;
+    --glass-border: rgba(255, 255, 255, 0.08);
+  }
+  html[data-theme="bento"] body { background: #0a0c10; }
+  html[data-theme="bento"] body::before,
+  html[data-theme="bento"] .orb { display: none; }
+  html[data-theme="bento"] .sidebar {
+    background: #0d1016;
+    border-right: 1px solid rgba(255,255,255,0.07);
+    backdrop-filter: none;
+  }
+  html[data-theme="bento"] .topbar {
+    background: #0a0c10;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    backdrop-filter: none;
+  }
+  html[data-theme="bento"] .glass {
+    background: #11141c;
+    backdrop-filter: none;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset;
+  }
+  html[data-theme="bento"] .hero {
+    background: linear-gradient(135deg, #131824, #0f131b);
+    border-color: rgba(255,255,255,0.1);
+  }
+  html[data-theme="bento"] .row-item {
+    background: #0d1016;
+    border-color: rgba(255,255,255,0.06);
+  }
+
+  /* ===== THEME 4: CYBER HUD (NZXT CAM / ROG Armoury Crate) ===== */
+  html[data-theme="cyber"] {
+    --bg-deep: #05070b;
+    --glass-bg: rgba(9, 13, 22, 0.92);
+    --glass-border: rgba(0, 240, 255, 0.28);
+    --accent: #00f0ff;
+    --accent-glow: rgba(0, 240, 255, 0.35);
+  }
+  html[data-theme="cyber"] body {
+    background:
+      radial-gradient(circle at 80% 10%, rgba(168, 85, 247, 0.16), transparent 40%),
+      radial-gradient(circle at 15% 90%, rgba(0, 240, 255, 0.14), transparent 40%),
+      #05070b;
+  }
+  html[data-theme="cyber"] body::before {
+    background-image:
+      linear-gradient(rgba(0, 240, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.06) 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+  html[data-theme="cyber"] .orb { opacity: 0.22; }
+  html[data-theme="cyber"] .glass {
+    border-radius: 6px;
+    border: 1px solid rgba(0, 240, 255, 0.32);
+    box-shadow: 0 0 22px rgba(0, 240, 255, 0.08), inset 0 0 0 1px rgba(168, 85, 247, 0.14);
+  }
+  html[data-theme="cyber"] .metric-val,
+  html[data-theme="cyber"] .clock,
+  html[data-theme="cyber"] .gauge-inner {
+    font-family: 'Cascadia Mono', 'Consolas', monospace;
+    letter-spacing: 0.5px;
+  }
+  html[data-theme="cyber"] .nav-item,
+  html[data-theme="cyber"] .btn,
+  html[data-theme="cyber"] .row-item,
+  html[data-theme="cyber"] .cal-day { border-radius: 4px; }
+  html[data-theme="cyber"] .sidebar {
+    background: rgba(5, 7, 11, 0.94);
+    border-right: 1px solid rgba(0, 240, 255, 0.28);
+  }
+  html[data-theme="cyber"] .page-title { text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ===== THEME 5: MINIMAL PRO (Windows 11 Fluent / Mica) ===== */
+  html[data-theme="minimal"] {
+    --bg-deep: #14171d;
+    --glass-bg: rgba(30, 34, 42, 0.88);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --accent: #60cdff;
+    --accent-glow: rgba(96, 205, 255, 0.2);
+  }
+  html[data-theme="minimal"] body { background: #14171d; }
+  html[data-theme="minimal"] body::before,
+  html[data-theme="minimal"] .orb { display: none; }
+  html[data-theme="minimal"] .sidebar {
+    background: #181c23;
+    border-right: 1px solid rgba(255,255,255,0.06);
+    backdrop-filter: none;
+  }
+  html[data-theme="minimal"] .topbar {
+    background: rgba(20, 23, 29, 0.92);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  html[data-theme="minimal"] .glass {
+    background: #1e222a;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.22);
+    backdrop-filter: none;
+  }
+  html[data-theme="minimal"] .hero {
+    background: #232833;
+    border-color: rgba(255,255,255,0.08);
+  }
+  html[data-theme="minimal"] .nav-item.active {
+    background: rgba(255,255,255,0.08);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  html[data-theme="minimal"] .btn-primary {
+    background: #60cdff;
+    color: #0b1220;
+    box-shadow: none;
+  }
+  html[data-theme="minimal"] .btn { border-radius: 7px; }
+  html[data-theme="minimal"] .row-item {
+    border-radius: 8px;
+    background: rgba(255,255,255,0.025);
+    border-color: rgba(255,255,255,0.05);
+  }
+
   @media (max-width: 1050px) {
     .grid-4 { grid-template-columns: repeat(2, 1fr); }
     .grid-2, .grid-equal-2 { grid-template-columns: 1fr; }
@@ -479,7 +664,7 @@
             <p>Твой компьютер под контролем. Мониторинг, обслуживание и безопасность — в одном месте.</p>
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:14px;">
               <button class="btn btn-primary" id="checkUpdateBtn" onclick="checkForUpdates(true)">🔄 Проверить обновления</button>
-              <span class="tag tag-blue" id="appVersionBadge">v1.0.5</span>
+              <span class="tag tag-blue" id="appVersionBadge">v1.0.6</span>
               <span id="updateStatus" style="font-size:12px; color:var(--muted);">Готово к проверке обновлений</span>
             </div>
           </div>
@@ -784,8 +969,38 @@
 
       <!-- 11. НАСТРОЙКИ -->
       <section class="tab-panel" id="tab-settings">
-        <div class="glass" style="max-width:640px;">
-          <h3 style="margin-bottom:16px;">Настройки интерфейса Glassmorphism</h3>
+        <div class="glass" style="max-width:920px;">
+          <h3 style="margin-bottom:6px;">Стиль интерфейса</h3>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:14px;">Переключайте дизайн приложения в любой момент одним кликом — выбор сохраняется автоматически.</div>
+          <div class="theme-grid" id="themeGrid">
+            <button class="theme-card active" data-theme-id="classic" onclick="setTheme('classic')">
+              <div class="theme-preview" style="background:linear-gradient(135deg,#060b19,#1d4ed8 55%,#7e22ce);"></div>
+              <div class="theme-card-title"><span>Классический Glass</span><span class="tag tag-blue">Base</span></div>
+              <div class="theme-card-sub">Исходный стиль с неоновыми сферами</div>
+            </button>
+            <button class="theme-card" data-theme-id="liquid" onclick="setTheme('liquid')">
+              <div class="theme-preview" style="background:linear-gradient(135deg,#38bdf8,#818cf8 50%,#c084fc); border-radius:16px;"></div>
+              <div class="theme-card-title"><span>Liquid Glass</span></div>
+              <div class="theme-card-sub">iOS 26 / macOS Tahoe, блики и аврора</div>
+            </button>
+            <button class="theme-card" data-theme-id="bento" onclick="setTheme('bento')">
+              <div class="theme-preview" style="background:linear-gradient(135deg,#0a0c10 55%,#1f2937);"></div>
+              <div class="theme-card-title"><span>Bento Dashboard</span></div>
+              <div class="theme-card-sub">Матовый минимализм Apple / Linear</div>
+            </button>
+            <button class="theme-card" data-theme-id="cyber" onclick="setTheme('cyber')">
+              <div class="theme-preview" style="background:linear-gradient(135deg,#05070b 45%,#00f0ff 72%,#7c3aed); border-radius:4px;"></div>
+              <div class="theme-card-title"><span>Cyber HUD</span></div>
+              <div class="theme-card-sub">Игровой неон и моноширинные цифры</div>
+            </button>
+            <button class="theme-card" data-theme-id="minimal" onclick="setTheme('minimal')">
+              <div class="theme-preview" style="background:linear-gradient(135deg,#14171d 50%,#232833 78%,#60cdff); border-radius:6px;"></div>
+              <div class="theme-card-title"><span>Minimal Pro</span></div>
+              <div class="theme-card-sub">Строгий Windows 11 Fluent / Mica</div>
+            </button>
+          </div>
+
+          <h3 style="margin-bottom:12px;">Тонкая настройка</h3>
           <div class="row-item">
             <span>Сила размытия стекла (Backdrop Blur)</span>
             <input type="range" min="4" max="32" value="18" oninput="document.documentElement.style.setProperty('--glass-blur', this.value + 'px')">
@@ -796,6 +1011,7 @@
               <button class="btn" style="background:#38bdf8; width:28px; height:28px; padding:0;" onclick="setAccent('#38bdf8','rgba(56,189,248,0.35)')"></button>
               <button class="btn" style="background:#a855f7; width:28px; height:28px; padding:0;" onclick="setAccent('#a855f7','rgba(168,85,247,0.35)')"></button>
               <button class="btn" style="background:#10b981; width:28px; height:28px; padding:0;" onclick="setAccent('#10b981','rgba(16,185,129,0.35)')"></button>
+              <button class="btn" style="background:#00f0ff; width:28px; height:28px; padding:0;" onclick="setAccent('#00f0ff','rgba(0,240,255,0.35)')"></button>
             </div>
           </div>
           <div class="row-item">
@@ -1577,6 +1793,22 @@
     ).join('');
   }
   renderNews('esports');
+
+  function setTheme(themeId) {
+    const valid = ['classic', 'liquid', 'bento', 'cyber', 'minimal'];
+    const t = valid.includes(themeId) ? themeId : 'classic';
+    if (t === 'classic') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+    document.querySelectorAll('#themeGrid .theme-card').forEach(c => {
+      c.classList.toggle('active', c.dataset.themeId === t);
+    });
+    try { localStorage.setItem('pcsuite-theme', t); } catch (_) {}
+  }
+
+  try {
+    const savedTheme = localStorage.getItem('pcsuite-theme');
+    if (savedTheme) setTheme(savedTheme);
+  } catch (_) {}
 
   function setAccent(color, glow) {
     document.documentElement.style.setProperty('--accent', color);
