@@ -479,7 +479,7 @@
             <p>Твой компьютер под контролем. Мониторинг, обслуживание и безопасность — в одном месте.</p>
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:14px;">
               <button class="btn btn-primary" id="checkUpdateBtn" onclick="checkForUpdates(true)">🔄 Проверить обновления</button>
-              <span class="tag tag-blue" id="appVersionBadge">v1.0.4</span>
+              <span class="tag tag-blue" id="appVersionBadge">v1.0.5</span>
               <span id="updateStatus" style="font-size:12px; color:var(--muted);">Готово к проверке обновлений</span>
             </div>
           </div>
@@ -554,18 +554,25 @@
               </div>
             </div>
 
-            <div class="glass" style="display:flex; align-items:center; justify-content:space-between;">
-              <div>
-                <div style="font-size:12px; color:var(--muted);">Погода • Красноярск, Россия</div>
-                <div style="display:flex; align-items:center; gap:10px; margin-top:4px;">
-                  <span style="font-size:28px; font-weight:800;">-7°</span>
-                  <div style="font-size:12px;">
-                    <div>❄️ Снег</div>
-                    <div style="color:var(--muted); font-size:11px;">Ощущается -13.3° • влажность 77%</div>
+            <div class="glass" style="display:flex; flex-direction:column; gap:10px;">
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input type="text" id="weatherSearch" placeholder="Город (ru, en, раскладка, опечатки)..." style="flex:1; min-width:0; padding:7px 11px; font-size:12px;" onkeydown="if(event.key==='Enter') searchWeatherCity()">
+                <button class="btn btn-primary" style="padding:7px 12px; font-size:12px;" onclick="searchWeatherCity()">Найти</button>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <div style="min-width:0;">
+                  <div style="font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="weatherTitle">Погода • Красноярск, Россия</div>
+                  <div style="display:flex; align-items:center; gap:10px; margin-top:4px;">
+                    <span style="font-size:28px; font-weight:800; font-variant-numeric:tabular-nums;" id="weatherTemp">--°</span>
+                    <div style="font-size:12px;">
+                      <div id="weatherCond">Загрузка...</div>
+                      <div style="color:var(--muted); font-size:11px;" id="weatherDetails">Подключение к погоде...</div>
+                    </div>
                   </div>
                 </div>
+                <button class="btn" style="padding:7px 12px; font-size:12px;" onclick="refreshWeather()">🔄</button>
               </div>
-              <button class="btn btn-primary" onclick="alert('Погода обновлена!')">Обновить</button>
+              <div id="weatherHint" style="font-size:11px; color:var(--accent); display:none;"></div>
             </div>
           </div>
         </div>
@@ -1335,31 +1342,218 @@
     }
   }
 
-  // ===== NEWS (4 separate category tabs) =====
+  // ===== OPEN EXTERNAL URL =====
+  function openExternal(url) {
+    if (!url) return;
+    try {
+      if (window.__TAURI__?.opener?.openUrl) {
+        window.__TAURI__.opener.openUrl(url).catch(() => window.open(url, '_blank', 'noopener'));
+        return;
+      }
+    } catch (_) {}
+    window.open(url, '_blank', 'noopener');
+  }
+
+  // ===== SMART WEATHER (RU/EN + wrong keyboard layout + typos + country) =====
+  const qwertyToRu = {
+    q:'й', w:'ц', e:'у', r:'к', t:'е', y:'н', u:'г', i:'ш', o:'щ', p:'з', '[':'х', ']':'ъ',
+    a:'ф', s:'ы', d:'в', f:'а', g:'п', h:'р', j:'о', k:'л', l:'д', ';':'ж', "'":'э',
+    z:'я', x:'ч', c:'с', v:'м', b:'и', n:'т', m:'ь', ',':'б', '.':'ю', '`':'ё'
+  };
+  const ruCitiesDict = [
+    'москва','санкт-петербург','новосибирск','екатеринбург','казань','нижний новгород',
+    'красноярск','челябинск','самара','уфа','ростов-на-дону','омск','воронеж','пермь',
+    'волгоград','краснодар','тюмень','саратов','тольятти','ижевск','барнаул','иркутск',
+    'владивосток','хабаровск','ярославль','томск','кемерово','сочи','калининград','новокузнецк',
+    'астана','алматы','минск','киев','ташкент','тбилиси','ереван','баку','бишкек','дубай',
+    'лондон','париж','берлин','рим','мадрид','прага','варшава','стамбул','токио','сеул',
+    'пекин','шанхай','нью-йорк','лос-анджелес','чикаго','торонто','сидней','бангкок','пхукет'
+  ];
+  const cityAliases = {
+    'питер':'санкт-петербург', 'спб':'санкт-петербург', 'мск':'москва',
+    'екб':'екатеринбург', 'нск':'новосибирск', 'крск':'красноярск', 'ннов':'нижний новгород',
+    'крд':'краснодар', 'влг':'волгоград', 'нью йорк':'нью-йорк', 'ньюйорк':'нью-йорк',
+    'ньюёрк':'нью-йорк', 'los angeles':'Los Angeles', 'new york':'New York'
+  };
+
+  function convertLayoutToRu(str) {
+    return str.toLowerCase().split('').map(ch => qwertyToRu[ch] || ch).join('');
+  }
+
+  function levenshtein(a, b) {
+    const dp = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+    for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+    for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i-1] === b[j-1] ? 0 : 1;
+        dp[i][j] = Math.min(dp[i-1][j] + 1, dp[i][j-1] + 1, dp[i-1][j-1] + cost);
+      }
+    }
+    return dp[a.length][b.length];
+  }
+
+  function fuzzyCorrectCity(raw) {
+    const q = raw.toLowerCase().trim();
+    if (cityAliases[q]) return cityAliases[q];
+    let best = null, bestDist = 999;
+    for (const city of ruCitiesDict) {
+      const d = levenshtein(q, city);
+      const maxAllowed = city.length <= 5 ? 2 : Math.max(2, Math.floor(city.length * 0.35));
+      if (d < bestDist && d <= maxAllowed) {
+        bestDist = d;
+        best = city;
+      }
+    }
+    return best;
+  }
+
+  function wmoToText(code) {
+    if (code === 0) return '☀️ Ясно';
+    if (code <= 2) return '⛅ Переменная облачность';
+    if (code === 3) return '☁️ Пасмурно';
+    if (code === 45 || code === 48) return '🌫️ Туман';
+    if (code >= 51 && code <= 57) return '🌦️ Морось';
+    if (code >= 61 && code <= 67) return '🌧️ Дождь';
+    if (code >= 71 && code <= 77) return '❄️ Снег';
+    if (code >= 80 && code <= 82) return '🌧️ Ливень';
+    if (code >= 85 && code <= 86) return '🌨️ Снегопад';
+    if (code >= 95) return '⛈️ Гроза';
+    return '🌤️ Облачно';
+  }
+
+  let currentWeatherCity = { name: 'Красноярск', country: 'Россия', lat: 56.0153, lon: 92.8932 };
+  try {
+    const savedCity = JSON.parse(localStorage.getItem('pcsuite-weather-city') || 'null');
+    if (savedCity?.lat && savedCity?.lon) currentWeatherCity = savedCity;
+  } catch (_) {}
+
+  async function geocodeSingle(query) {
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=ru&format=json`;
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    return (data.results && data.results[0]) || null;
+  }
+
+  async function searchWeatherCity() {
+    const input = document.getElementById('weatherSearch');
+    const hint = document.getElementById('weatherHint');
+    const raw = (input?.value || '').trim();
+    if (!raw) return;
+
+    hint.style.display = 'block';
+    hint.style.color = 'var(--accent)';
+    hint.textContent = '⏳ Ищу город...';
+
+    // Build smart candidate list: original, alias, layout-converted, fuzzy-corrected
+    const candidates = [];
+    const pushUnique = (s) => { if (s && !candidates.includes(s)) candidates.push(s); };
+    const low = raw.toLowerCase();
+    pushUnique(raw);
+    if (cityAliases[low]) pushUnique(cityAliases[low]);
+    const layoutRu = convertLayoutToRu(raw);
+    pushUnique(layoutRu);
+    const fuzzyOrig = fuzzyCorrectCity(low);
+    if (fuzzyOrig) pushUnique(fuzzyOrig);
+    const fuzzyLayout = fuzzyCorrectCity(layoutRu);
+    if (fuzzyLayout) pushUnique(fuzzyLayout);
+    // Also try trimmed prefixes if user mistyped the ending
+    if (raw.length >= 5) pushUnique(raw.slice(0, -1));
+    if (layoutRu.length >= 5) pushUnique(layoutRu.slice(0, -1));
+
+    let found = null;
+    try {
+      for (const c of candidates) {
+        const res = await geocodeSingle(c);
+        if (res) { found = res; break; }
+      }
+    } catch (e) {
+      hint.style.color = '#fca5a5';
+      hint.textContent = 'Ошибка сети при поиске города';
+      return;
+    }
+
+    if (!found) {
+      hint.style.color = '#fcd34d';
+      hint.textContent = `Город «${raw}» не найден. Попробуйте другое написание.`;
+      return;
+    }
+
+    currentWeatherCity = {
+      name: found.name,
+      country: found.country || '',
+      lat: found.latitude,
+      lon: found.longitude
+    };
+    try {
+      localStorage.setItem('pcsuite-weather-city', JSON.stringify(currentWeatherCity));
+    } catch (_) {}
+
+    const label = currentWeatherCity.country
+      ? `${currentWeatherCity.name}, ${currentWeatherCity.country}`
+      : currentWeatherCity.name;
+    if (low !== currentWeatherCity.name.toLowerCase()) {
+      hint.style.color = 'var(--green)';
+      hint.textContent = `Исправлено на: ${label}`;
+    } else {
+      hint.style.display = 'none';
+    }
+    input.value = '';
+    await refreshWeather();
+  }
+
+  async function refreshWeather() {
+    const titleEl = document.getElementById('weatherTitle');
+    const tempEl = document.getElementById('weatherTemp');
+    const condEl = document.getElementById('weatherCond');
+    const detEl = document.getElementById('weatherDetails');
+    const label = currentWeatherCity.country
+      ? `${currentWeatherCity.name}, ${currentWeatherCity.country}`
+      : currentWeatherCity.name;
+    titleEl.textContent = `Погода • ${label}`;
+
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${currentWeatherCity.lat}&longitude=${currentWeatherCity.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&wind_speed_unit=ms`;
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      const cur = data.current;
+      tempEl.textContent = `${Math.round(cur.temperature_2m)}°`;
+      condEl.textContent = wmoToText(cur.weather_code);
+      detEl.textContent = `Ощущается ${Math.round(cur.apparent_temperature)}° • влажность ${cur.relative_humidity_2m}% • ветер ${cur.wind_speed_10m} м/с`;
+    } catch (e) {
+      condEl.textContent = 'Нет связи с сервером погоды';
+      detEl.textContent = 'Нажмите 🔄 чтобы повторить';
+    }
+  }
+  refreshWeather();
+
+  // ===== NEWS (4 separate category tabs + Open Source button) =====
   const newsData = {
     esports: [
-      { tag: 'CS2', cls: 'tag-blue', time: 'Сегодня', title: 'Крупные решафлы перед зимним сезоном CS2: топовые команды обновляют составы' },
-      { tag: 'DOTA 2', cls: 'tag-purple', time: 'Сегодня', title: 'Итоги ключевых турниров декабря и обзор меты нового патча' },
-      { tag: 'VALORANT', cls: 'tag-green', time: 'Вчера', title: 'Команды показали новые стратегии на обновлённом пуле карт перед VCT 2027' },
-      { tag: 'КИБЕРСПОРТ', cls: 'tag-amber', time: 'Вчера', title: 'Анонсированы даты первых LAN-турниров весны 2027 с призовым фондом свыше $1 млн' }
+      { tag: 'CS2', cls: 'tag-blue', time: 'Сегодня', source: 'HLTV.org', url: 'https://www.hltv.org/', title: 'Крупные решафлы перед зимним сезоном CS2: топовые команды обновляют составы' },
+      { tag: 'DOTA 2', cls: 'tag-purple', time: 'Сегодня', source: 'Cybersport.ru', url: 'https://www.cybersport.ru/tags/dota-2', title: 'Итоги ключевых турниров декабря и обзор меты нового патча' },
+      { tag: 'VALORANT', cls: 'tag-green', time: 'Вчера', source: 'Liquipedia', url: 'https://liquipedia.net/valorant/Main_Page', title: 'Команды показали новые стратегии на обновлённом пуле карт перед VCT 2027' },
+      { tag: 'КИБЕРСПОРТ', cls: 'tag-amber', time: 'Вчера', source: 'ESCORE.NEWS', url: 'https://escorenews.com/ru', title: 'Анонсированы даты первых LAN-турниров весны 2027 с призовым фондом свыше $1 млн' }
     ],
     world: [
-      { tag: 'ТЕХНОЛОГИИ', cls: 'tag-blue', time: 'Сегодня', title: 'NVIDIA и AMD представили свежие драйверы с оптимизацией трассировки и апскейлинга' },
-      { tag: 'ИИ', cls: 'tag-purple', time: 'Сегодня', title: 'Новое поколение локальных и облачных ИИ-моделей ускоряет работу разработчиков на Windows' },
-      { tag: 'СОФТ', cls: 'tag-green', time: 'Вчера', title: 'Tauri 2.0 продолжает набирать популярность как лёгкая альтернатива Electron' },
-      { tag: 'БЕЗОПАСНОСТЬ', cls: 'tag-amber', time: 'Вчера', title: 'Эксперты напомнили об обновлении браузеров и проверке автообновлений перед праздниками' }
+      { tag: 'ТЕХНОЛОГИИ', cls: 'tag-blue', time: 'Сегодня', source: 'The Verge', url: 'https://www.theverge.com/tech', title: 'NVIDIA и AMD представили свежие драйверы с оптимизацией трассировки и апскейлинга' },
+      { tag: 'ИИ', cls: 'tag-purple', time: 'Сегодня', source: 'TechCrunch', url: 'https://techcrunch.com/category/artificial-intelligence/', title: 'Новое поколение локальных и облачных ИИ-моделей ускоряет работу разработчиков на Windows' },
+      { tag: 'СОФТ', cls: 'tag-green', time: 'Вчера', source: 'Tauri', url: 'https://v2.tauri.app/', title: 'Tauri 2.0 продолжает набирать популярность как лёгкая альтернатива Electron' },
+      { tag: 'БЕЗОПАСНОСТЬ', cls: 'tag-amber', time: 'Вчера', source: 'BleepingComputer', url: 'https://www.bleepingcomputer.com/', title: 'Эксперты напомнили об обновлении браузеров и проверке автообновлений перед праздниками' }
     ],
     russia: [
-      { tag: 'РФ • ТЕХ', cls: 'tag-blue', time: 'Сегодня', title: 'Российские ИТ-сервисы подвели итоги года и анонсировали обновления на 2027 год' },
-      { tag: 'РФ • ИГРЫ', cls: 'tag-green', time: 'Сегодня', title: 'Отечественные студии показали свежие трейлеры инди- и ПК-проектов к зимнему релизу' },
-      { tag: 'КИБЕРБЕЗОПАСНОСТЬ', cls: 'tag-amber', time: 'Вчера', title: 'Предупреждение о сезонных фишинговых рассылках под видом новогодних акций' },
-      { tag: 'ИНТЕРНЕТ', cls: 'tag-purple', time: 'Вчера', title: 'Крупные провайдеры расширяют каналы перед пиковыми новогодними нагрузками' }
+      { tag: 'РФ • ТЕХ', cls: 'tag-blue', time: 'Сегодня', source: 'Habr', url: 'https://habr.com/ru/news/', title: 'Российские ИТ-сервисы подвели итоги года и анонсировали обновления на 2027 год' },
+      { tag: 'РФ • ИГРЫ', cls: 'tag-green', time: 'Сегодня', source: 'DTF', url: 'https://dtf.ru/games', title: 'Отечественные студии показали свежие трейлеры инди- и ПК-проектов к зимнему релизу' },
+      { tag: 'ЖЕЛЕЗО', cls: 'tag-amber', time: 'Вчера', source: '3DNews', url: 'https://3dnews.ru/news', title: 'Свежие тесты видеокарт, SSD и процессоров в играх декабря 2026' },
+      { tag: 'ИНТЕРНЕТ', cls: 'tag-purple', time: 'Вчера', source: 'iXBT.com', url: 'https://www.ixbt.com/news/', title: 'Крупные провайдеры расширяют каналы перед пиковыми новогодними нагрузками' }
     ],
     streamers: [
-      { tag: 'TWITCH', cls: 'tag-purple', time: 'Сегодня', title: 'Топовые стримеры запускают новогодние марафоны и шоу-матчи с подписчиками' },
-      { tag: 'YOUTUBE', cls: 'tag-red', time: 'Сегодня', title: 'Итоги года от игровых и техно-блогеров: лучшие сборки ПК и игры 2026 года' },
-      { tag: 'СООБЩЕСТВО', cls: 'tag-blue', time: 'Вчера', title: 'Самые популярные клипы недели на Twitch и Kick собрали миллионы просмотров' },
-      { tag: 'ШОУ', cls: 'tag-green', time: 'Вчера', title: 'Зимний благотворительный стрим-фестиваль объединил десятки русскоязычных авторов' }
+      { tag: 'TWITCH', cls: 'tag-purple', time: 'Сегодня', source: 'Twitch', url: 'https://www.twitch.tv/directory', title: 'Топовые стримеры запускают новогодние марафоны и шоу-матчи с подписчиками' },
+      { tag: 'YOUTUBE', cls: 'tag-red', time: 'Сегодня', source: 'YouTube Gaming', url: 'https://www.youtube.com/gaming', title: 'Итоги года от игровых и техно-блогеров: лучшие сборки ПК и игры 2026 года' },
+      { tag: 'СООБЩЕСТВО', cls: 'tag-blue', time: 'Вчера', source: 'Streams Charts', url: 'https://streamscharts.com/', title: 'Самые популярные клипы недели на Twitch и Kick собрали миллионы просмотров' },
+      { tag: 'ШОУ', cls: 'tag-green', time: 'Вчера', source: 'Cyber.Sports.ru', url: 'https://cyber.sports.ru/', title: 'Зимний благотворительный стрим-фестиваль объединил десятки русскоязычных авторов' }
     ]
   };
   let currentNewsCat = 'esports';
@@ -1375,9 +1569,11 @@
     const list = document.getElementById('newsList');
     const items = newsData[cat] || newsData.esports;
     list.innerHTML = items.map(n =>
-      `<div class="row-item" style="flex-direction:column; align-items:flex-start; gap:5px;">` +
-      `<span class="tag ${n.cls}">${escHtml(n.tag)} • ${escHtml(n.time)}</span>` +
-      `<strong style="font-size:13.5px;">${escHtml(n.title)}</strong></div>`
+      `<div class="row-item" style="align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">` +
+      `<div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:5px; align-items:flex-start;">` +
+      `<span class="tag ${n.cls}">${escHtml(n.tag)} • ${escHtml(n.time)} • ${escHtml(n.source)}</span>` +
+      `<strong style="font-size:13.5px;">${escHtml(n.title)}</strong></div>` +
+      `<button class="btn btn-primary" style="padding:7px 14px; font-size:12px; white-space:nowrap;" onclick="openExternal('${escHtml(n.url)}')">🔗 Открыть источник</button></div>`
     ).join('');
   }
   renderNews('esports');
