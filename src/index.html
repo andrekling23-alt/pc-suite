@@ -447,31 +447,122 @@
   .theme-card-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
 
   /* ===== THEME 2: LIQUID GLASS (iOS 26 / macOS Tahoe) ===== */
+  html[data-theme="liquid"] {
+    --glass-blur: 30px;
+    --glass-border: rgba(255, 255, 255, 0.34);
+  }
   html[data-theme="liquid"] body {
     background:
-      radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.38), transparent 45%),
-      radial-gradient(circle at 86% 20%, rgba(168, 85, 247, 0.34), transparent 45%),
-      radial-gradient(circle at 52% 92%, rgba(59, 130, 246, 0.32), transparent 50%),
-      #091126;
+      radial-gradient(ellipse at 10% 15%, rgba(14, 165, 233, 0.62), transparent 46%),
+      radial-gradient(ellipse at 88% 12%, rgba(168, 85, 247, 0.58), transparent 46%),
+      radial-gradient(ellipse at 72% 88%, rgba(59, 130, 246, 0.55), transparent 48%),
+      radial-gradient(ellipse at 25% 86%, rgba(192, 132, 252, 0.44), transparent 44%),
+      #0a132c;
   }
-  html[data-theme="liquid"] .glass {
-    background: linear-gradient(145deg, rgba(255,255,255,0.13), rgba(255,255,255,0.04));
-    border: 1px solid rgba(255,255,255,0.26);
-    border-radius: 26px;
-    backdrop-filter: blur(26px) saturate(165%);
-    box-shadow: 0 16px 40px rgba(0,0,0,0.28), inset 0 1.5px 0 rgba(255,255,255,0.38), inset 0 -1px 0 rgba(255,255,255,0.08);
+  html[data-theme="liquid"] body::before {
+    background-image: none;
+    background: linear-gradient(125deg, rgba(255,255,255,0.06), transparent 35%, rgba(255,255,255,0.04) 68%, transparent);
   }
+  html[data-theme="liquid"] .orb { opacity: 0.72; filter: blur(95px); }
+  html[data-theme="liquid"] .orb-1 { background: #0ea5e9; width: 520px; height: 520px; }
+  html[data-theme="liquid"] .orb-2 { background: #c026d3; width: 480px; height: 480px; }
+  html[data-theme="liquid"] .orb-3 { background: #6366f1; width: 420px; height: 420px; opacity: 0.55; }
+
+  /* Floating detached liquid-glass sidebar */
   html[data-theme="liquid"] .sidebar {
-    background: rgba(255,255,255,0.07);
-    backdrop-filter: blur(28px) saturate(170%);
-    border-right: 1px solid rgba(255,255,255,0.22);
-    border-radius: 0 24px 24px 0;
+    margin: 14px 0 14px 14px;
+    height: calc(100vh - 28px);
+    border-radius: 26px;
+    background: linear-gradient(160deg, rgba(255,255,255,0.18), rgba(255,255,255,0.05) 55%, rgba(180,210,255,0.08));
+    backdrop-filter: blur(32px) saturate(190%);
+    border: 1px solid rgba(255,255,255,0.36);
+    box-shadow:
+      0 20px 50px rgba(0,0,0,0.35),
+      inset 0 1.5px 0 rgba(255,255,255,0.58),
+      inset 1px 0 0 rgba(255,255,255,0.22),
+      inset 0 -1px 0 rgba(255,255,255,0.14);
   }
-  html[data-theme="liquid"] .btn { border-radius: 999px; }
+
+  /* Floating pill topbar */
+  html[data-theme="liquid"] .topbar {
+    margin: 14px 18px 0 16px;
+    padding: 0 22px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05));
+    backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid rgba(255,255,255,0.32);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.5);
+  }
+
+  /* True refractive glass cards with specular rim + diagonal sheen */
+  html[data-theme="liquid"] .glass {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(145deg, rgba(255,255,255,0.17), rgba(255,255,255,0.04) 55%, rgba(160,200,255,0.09));
+    border: 1px solid rgba(255,255,255,0.36);
+    border-radius: 24px;
+    backdrop-filter: blur(30px) saturate(195%);
+    box-shadow:
+      0 18px 44px rgba(2, 8, 28, 0.34),
+      inset 0 1.5px 0 rgba(255,255,255,0.62),
+      inset 1.5px 0 0 rgba(255,255,255,0.2),
+      inset 0 -1px 0 rgba(255,255,255,0.16);
+  }
+  html[data-theme="liquid"] .glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(125deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.04) 28%, transparent 55%, rgba(255,255,255,0.08) 100%);
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  html[data-theme="liquid"] .glass > * { position: relative; z-index: 1; }
+  html[data-theme="liquid"] .hero {
+    background: linear-gradient(135deg, rgba(56,189,248,0.28), rgba(255,255,255,0.1) 50%, rgba(168,85,247,0.22));
+    border-color: rgba(255,255,255,0.44);
+  }
+  html[data-theme="liquid"] .hero-badge {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: rgba(110, 231, 183, 0.55);
+    backdrop-filter: blur(20px);
+    border-radius: 20px;
+    box-shadow: 0 10px 26px rgba(16,185,129,0.25), inset 0 1px 0 rgba(255,255,255,0.45);
+  }
+  html[data-theme="liquid"] .nav-item { border-radius: 16px; }
+  html[data-theme="liquid"] .nav-item.active {
+    background: linear-gradient(135deg, rgba(255,255,255,0.28), rgba(56,189,248,0.22));
+    border-color: rgba(255,255,255,0.48);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.65);
+  }
+  html[data-theme="liquid"] .btn {
+    border-radius: 999px;
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.34);
+    backdrop-filter: blur(18px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.48);
+  }
+  html[data-theme="liquid"] .btn-primary {
+    background: linear-gradient(135deg, rgba(56,189,248,0.85), rgba(99,102,241,0.85));
+    border: 1px solid rgba(255,255,255,0.52);
+    box-shadow: 0 8px 24px rgba(56,189,248,0.4), inset 0 1px 0 rgba(255,255,255,0.65);
+  }
+  html[data-theme="liquid"] input[type="text"],
+  html[data-theme="liquid"] select {
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.28);
+    backdrop-filter: blur(18px);
+  }
   html[data-theme="liquid"] .row-item {
     border-radius: 16px;
-    background: rgba(255,255,255,0.06);
-    border-color: rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.09);
+    border-color: rgba(255,255,255,0.22);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.24);
+  }
+  html[data-theme="liquid"] .pill-ok {
+    background: rgba(16, 185, 129, 0.24);
+    border-color: rgba(110, 231, 183, 0.6);
+    box-shadow: 0 0 22px rgba(16,185,129,0.35), inset 0 1px 0 rgba(255,255,255,0.45);
   }
 
   /* ===== THEME 3: BENTO DASHBOARD (Apple / Linear) ===== */
@@ -664,7 +755,7 @@
             <p>Твой компьютер под контролем. Мониторинг, обслуживание и безопасность — в одном месте.</p>
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:14px;">
               <button class="btn btn-primary" id="checkUpdateBtn" onclick="checkForUpdates(true)">🔄 Проверить обновления</button>
-              <span class="tag tag-blue" id="appVersionBadge">v1.0.6</span>
+              <span class="tag tag-blue" id="appVersionBadge">v1.0.7</span>
               <span id="updateStatus" style="font-size:12px; color:var(--muted);">Готово к проверке обновлений</span>
             </div>
           </div>
