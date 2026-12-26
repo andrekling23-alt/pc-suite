@@ -277,7 +277,7 @@ fn dir_size_limited(path: &Path, depth_left: u8, visited_files: &mut u32, max_fi
         if *visited_files >= max_files {
             break;
         }
-        let meta = match entry.symlink_metadata() {
+        let meta = match fs::symlink_metadata(entry.path()) {
             Ok(m) => m,
             Err(_) => continue,
         };
@@ -313,7 +313,7 @@ async fn scan_disk_usage(path: String) -> Result<Value, String> {
 
     for entry in entries.flatten() {
         let entry_path = entry.path();
-        let meta = match entry.symlink_metadata() {
+        let meta = match fs::symlink_metadata(entry.path()) {
             Ok(m) => m,
             Err(_) => continue,
         };
