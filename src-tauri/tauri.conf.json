@@ -34,7 +34,7 @@
   "plugins": {
     "updater": {
       "requireSignedVersion": true,
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA2RTRCMTI2NUU1RTU3MDYKUldRR1YxNWVKckhrQm54VklyUnZLYVVsMW1zNitKWWNiek54WXRsM2pVbDIrS1BNVDBHWTFkZHgK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERFRjJBOUI5QkFBMjEwMjMKUldRakVLSzZ1YW55M25aVjRsemRaVUkxRkZFbVVhSU55L2wzS3M4dHBsUTVNWTJ0TW9yRTB0YjgK",
       "endpoints": [
         "https://github.com/andrekling23-alt/pc-suite/releases/latest/download/latest.json"
       ]
