@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <defs>
+    <radialGradient id="sg" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#2dd4bf" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.26)"/>
+      <stop offset="50%" stop-color="rgba(52,211,153,0.22)"/>
+      <stop offset="100%" stop-color="rgba(22,38,44,0.65)"/>
+    </linearGradient>
+    <linearGradient id="check" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a7f3d0"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="200" fill="url(#sg)"/>
+  <circle cx="120" cy="100" r="78" fill="none" stroke="rgba(52,211,153,0.16)" stroke-width="1.2" stroke-dasharray="6 6"/>
+  <circle cx="120" cy="100" r="62" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
+  <!-- Frosted 3D glass shield -->
+  <path d="M120 26l62 22v50c0 39-27 66-62 76-35-10-62-37-62-76V48l62-22z" fill="url(#shield)" stroke="rgba(255,255,255,0.38)" stroke-width="1.6"/>
+  <path d="M120 38l49 18v40c0 31-21 53-49 62-28-9-49-31-49-62V56l49-18z" fill="rgba(16,185,129,0.12)" stroke="rgba(52,211,153,0.45)" stroke-width="1"/>
+  <!-- Checkmark -->
+  <path d="M94 100l18 18 36-38" fill="none" stroke="url(#check)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Specular glint -->
+  <ellipse cx="96" cy="56" rx="16" ry="7" transform="rotate(-28 96 56)" fill="#ffffff" opacity="0.22"/>
+</svg>
