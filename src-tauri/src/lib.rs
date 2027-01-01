@@ -10,6 +10,10 @@ use std::os::windows::process::CommandExt;
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 fn run_ps(script: &str) -> Result<String, String> {
+    run_ps_env(script, &[])
+}
+
+fn run_ps_env(script: &str, envs: &[(&str, &str)]) -> Result<String, String> {
     #[cfg(target_os = "windows")]
     {
         let mut cmd = Command::new("powershell");
@@ -21,6 +25,9 @@ fn run_ps(script: &str) -> Result<String, String> {
             "-Command",
             script,
         ]);
+        for (k, v) in envs {
+            cmd.env(k, v);
+        }
         cmd.creation_flags(CREATE_NO_WINDOW);
         let output = cmd.output().map_err(|e| format!("PowerShell error: {}", e))?;
         if !output.status.success() {
@@ -28,14 +35,14 @@ fn run_ps(script: &str) -> Result<String, String> {
             return Err(if err.trim().is_empty() {
                 "PowerShell command failed".to_string()
             } else {
-                err
+                err.trim().to_string()
             });
         }
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = script;
+        let _ = (script, envs);
         Ok("[]".to_string())
     }
 }
@@ -50,6 +57,32 @@ fn ensure_json_array(raw: &str) -> Value {
         Ok(single) => Value::Array(vec![single]),
         Err(_) => json!([]),
     }
+}
+
+fn is_safe_app_dir(path: &Path) -> bool {
+    let s = path.to_string_lossy().to_lowercase();
+    let trimmed = s.trim_end_matches('\\').trim_end_matches('/');
+    if trimmed.len() < 8 {
+        return false;
+    }
+    let blocked = [
+        "c:\\windows",
+        "c:\\program files",
+        "c:\\program files (x86)",
+        "c:\\users",
+        "c:\\programdata",
+        "c:\\system volume information",
+    ];
+    for b in blocked {
+        if trimmed == b {
+            return false;
+        }
+    }
+    if trimmed.starts_with("c:\\windows\\") {
+        return false;
+    }
+    // Must be at least 3 segments deep (e.g., C:\Program Files\SomeApp or C:\Games\SomeGame)
+    path.components().count() >= 4
 }
 
 #[tauri::command]
@@ -76,6 +109,8 @@ $items = Get-ItemProperty $paths -ErrorAction SilentlyContinue |
       publisher = if ($_.Publisher) { [string]$_.Publisher } else { 'Неизвестно' }
       sizeKb = if ($_.EstimatedSize) { [int64]$_.EstimatedSize } else { 0 }
       uninstall = if ($_.UninstallString) { [string]$_.UninstallString } else { '' }
+      installLocation = if ($_.InstallLocation) { [string]$_.InstallLocation } else { '' }
+      regPath = if ($_.PSPath) { [string]$_.PSPath } else { '' }
     }
   }
 $items | ConvertTo-Json -Compress -Depth 2
@@ -85,23 +120,198 @@ $items | ConvertTo-Json -Compress -Depth 2
 }
 
 #[tauri::command]
-async fn uninstall_app(uninstall_string: String) -> Result<String, String> {
+async fn uninstall_app(uninstall_string: String) -> Result<Value, String> {
     #[cfg(target_os = "windows")]
     {
         let trimmed = uninstall_string.trim();
         if trimmed.is_empty() {
-            return Err("Команда удаления для этой программы не найдена.".to_string());
+            return Ok(json!({
+                "ok": false,
+                "missing": true,
+                "message": "Команда удаления не найдена в реестре."
+            }));
         }
+
+        // Check if it references a direct .exe file that no longer exists
+        let lower = trimmed.to_lowercase();
+        let is_msi = lower.contains("msiexec");
+        if !is_msi {
+            let exe_candidate = if trimmed.starts_with('"') {
+                trimmed
+                    .trim_start_matches('"')
+                    .split('"')
+                    .next()
+                    .unwrap_or("")
+            } else if let Some(idx) = lower.find(".exe") {
+                &trimmed[..idx + 4]
+            } else {
+                trimmed.split_whitespace().next().unwrap_or("")
+            };
+            let exe_candidate = exe_candidate.trim();
+            if exe_candidate.contains('\\') && !Path::new(exe_candidate).exists() {
+                return Ok(json!({
+                    "ok": false,
+                    "missing": true,
+                    "message": format!("Файл деинсталлятора не найден: {}", exe_candidate)
+                }));
+            }
+        }
+
         let mut cmd = Command::new("cmd");
         cmd.args(["/C", "start", "", trimmed]);
         cmd.creation_flags(CREATE_NO_WINDOW);
-        cmd.spawn()
-            .map_err(|e| format!("Не удалось запустить деинсталлятор: {}", e))?;
-        Ok("Деинсталлятор запущен.".to_string())
+        match cmd.spawn() {
+            Ok(_) => Ok(json!({
+                "ok": true,
+                "missing": false,
+                "message": "Штатный деинсталлятор запущен."
+            })),
+            Err(e) => Ok(json!({
+                "ok": false,
+                "missing": true,
+                "message": format!("Не удалось запустить деинсталлятор: {}", e)
+            })),
+        }
     }
     #[cfg(not(target_os = "windows"))]
     {
         let _ = uninstall_string;
+        Err("Доступно только в Windows.".to_string())
+    }
+}
+
+#[tauri::command]
+async fn kill_process(pid: u32) -> Result<String, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let pid_str = pid.to_string();
+        run_ps_env(
+            "Stop-Process -Id ([int]$env:PC_PID) -Force -ErrorAction Stop",
+            &[("PC_PID", &pid_str)],
+        )?;
+        Ok(format!("Процесс PID {} завершён.", pid))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = pid;
+        Err("Доступно только в Windows.".to_string())
+    }
+}
+
+#[tauri::command]
+async fn force_remove_app(
+    name: String,
+    reg_path: Option<String>,
+    install_location: Option<String>,
+    kill_pid: Option<u32>,
+    exe_path: Option<String>,
+    remove_files: bool,
+) -> Result<Value, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let mut killed = false;
+        let mut removed_reg = false;
+        let mut removed_dir = false;
+        let mut notes: Vec<String> = Vec::new();
+
+        if let Some(pid) = kill_pid {
+            if pid > 0 {
+                let pid_str = pid.to_string();
+                if run_ps_env(
+                    "Stop-Process -Id ([int]$env:PC_PID) -Force -ErrorAction Stop",
+                    &[("PC_PID", &pid_str)],
+                )
+                .is_ok()
+                {
+                    killed = true;
+                    notes.push(format!("Процесс PID {} остановлен", pid));
+                }
+            }
+        }
+
+        if let Some(rp) = reg_path {
+            let rp_trim = rp.trim();
+            if !rp_trim.is_empty() {
+                match run_ps_env(
+                    r#"
+$p = $env:PC_REG_PATH
+if (Test-Path -LiteralPath $p) {
+  Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction Stop
+  Write-Output 'REMOVED'
+} else {
+  Write-Output 'NOT_FOUND'
+}
+"#,
+                    &[("PC_REG_PATH", rp_trim)],
+                ) {
+                    Ok(out) => {
+                        if out.contains("REMOVED") {
+                            removed_reg = true;
+                            notes.push("Запись в реестре удалена".to_string());
+                        } else {
+                            notes.push("Запись в реестре уже отсутствовала".to_string());
+                        }
+                    }
+                    Err(e) => {
+                        notes.push(format!(
+                            "Не удалось удалить запись реестра (возможно, нужны права администратора): {}",
+                            e
+                        ));
+                    }
+                }
+            }
+        }
+
+        if remove_files {
+            let mut dir_to_remove: Option<PathBuf> = None;
+            if let Some(loc) = install_location {
+                let loc_trim = loc.trim().trim_matches('"');
+                if !loc_trim.is_empty() {
+                    let pb = PathBuf::from(loc_trim);
+                    if pb.exists() && pb.is_dir() && is_safe_app_dir(&pb) {
+                        dir_to_remove = Some(pb);
+                    }
+                }
+            }
+            if dir_to_remove.is_none() {
+                if let Some(ep) = exe_path {
+                    let pb = PathBuf::from(ep.trim());
+                    if let Some(parent) = pb.parent() {
+                        if parent.exists() && is_safe_app_dir(parent) {
+                            dir_to_remove = Some(parent.to_path_buf());
+                        }
+                    }
+                }
+            }
+            if let Some(dir) = dir_to_remove {
+                match fs::remove_dir_all(&dir) {
+                    Ok(_) => {
+                        removed_dir = true;
+                        notes.push(format!("Папка удалена: {}", dir.display()));
+                    }
+                    Err(e) => {
+                        notes.push(format!("Не удалось удалить папку {}: {}", dir.display(), e));
+                    }
+                }
+            } else {
+                notes.push("Безопасная папка программы не найдена или защищена".to_string());
+            }
+        }
+
+        if notes.is_empty() {
+            notes.push(format!("Для «{}» не найдено объектов для принудительного удаления.", name));
+        }
+
+        Ok(json!({
+            "killed": killed,
+            "removedReg": removed_reg,
+            "removedDir": removed_dir,
+            "message": notes.join(" • ")
+        }))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (name, reg_path, install_location, kill_pid, exe_path, remove_files);
         Err("Доступно только в Windows.".to_string())
     }
 }
@@ -115,12 +325,15 @@ $totalMem = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
 $freeMem  = [math]::Round($os.FreePhysicalMemory / 1MB, 1)
 $usedMem  = [math]::Round($totalMem - $freeMem, 1)
 $cpuLoad  = (Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average
-$procs = Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 30 | ForEach-Object {
+$procs = Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 35 | ForEach-Object {
+  $ep = ''
+  try { if ($_.Path) { $ep = [string]$_.Path } } catch {}
   [PSCustomObject]@{
     name = [string]$_.ProcessName
     pid = [int]$_.Id
     memMb = [math]::Round($_.WorkingSet64 / 1MB, 1)
     cpuSec = if ($_.CPU) { [math]::Round($_.CPU, 1) } else { 0 }
+    path = $ep
   }
 }
 [PSCustomObject]@{
@@ -155,7 +368,28 @@ foreach ($k in $keys) {
           name = [string]$p.Name
           command = [string]$p.Value
           location = $k.label
+          itemType = 'registry'
+          regPath = $k.path
+          filePath = ''
         }
+      }
+    }
+  }
+}
+$folders = @(
+  @{ path = [Environment]::GetFolderPath('Startup'); label = 'Папка автозагрузки' },
+  @{ path = [Environment]::GetFolderPath('CommonStartup'); label = 'Общая папка автозагрузки' }
+)
+foreach ($f in $folders) {
+  if ($f.path -and (Test-Path -LiteralPath $f.path)) {
+    Get-ChildItem -LiteralPath $f.path -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'desktop.ini' } | ForEach-Object {
+      $res += [PSCustomObject]@{
+        name = [string]$_.BaseName
+        command = [string]$_.FullName
+        location = $f.label
+        itemType = 'folder'
+        regPath = ''
+        filePath = [string]$_.FullName
       }
     }
   }
@@ -164,6 +398,50 @@ $res | Sort-Object name | ConvertTo-Json -Compress -Depth 2
 "#;
     let raw = run_ps(script)?;
     Ok(ensure_json_array(&raw))
+}
+
+#[tauri::command]
+async fn remove_startup_item(
+    name: String,
+    item_type: String,
+    reg_path: Option<String>,
+    file_path: Option<String>,
+) -> Result<String, String> {
+    #[cfg(target_os = "windows")]
+    {
+        if item_type == "folder" {
+            let fp = file_path.unwrap_or_default();
+            let pb = PathBuf::from(fp.trim());
+            if !pb.exists() {
+                return Err("Файл автозагрузки уже удалён.".to_string());
+            }
+            fs::remove_file(&pb).map_err(|e| {
+                format!("Не удалось удалить файл автозагрузки (возможны ограничения прав): {}", e)
+            })?;
+            return Ok(format!("«{}» удалено из папки автозагрузки.", name));
+        }
+
+        let rp = reg_path.unwrap_or_default();
+        if rp.trim().is_empty() {
+            return Err("Не указан путь в реестре.".to_string());
+        }
+        run_ps_env(
+            "Remove-ItemProperty -LiteralPath $env:PC_REG_PATH -Name $env:PC_REG_NAME -ErrorAction Stop",
+            &[("PC_REG_PATH", rp.trim()), ("PC_REG_NAME", name.trim())],
+        )
+        .map_err(|e| {
+            format!(
+                "Не удалось убрать «{}» из автозагрузки (для системных записей HKLM запустите PC Suite от администратора): {}",
+                name, e
+            )
+        })?;
+        Ok(format!("«{}» убрано из автозагрузки.", name))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (name, item_type, reg_path, file_path);
+        Err("Доступно только в Windows.".to_string())
+    }
 }
 
 #[tauri::command]
@@ -375,8 +653,11 @@ pub fn run() {
             greet,
             list_installed_apps,
             uninstall_app,
+            kill_process,
+            force_remove_app,
             get_processes,
             list_startup_items,
+            remove_startup_item,
             get_network_connections,
             get_windows_logs,
             run_security_check,

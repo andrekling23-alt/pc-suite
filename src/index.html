@@ -1059,7 +1059,7 @@
                 <span>Проверить обновления</span>
               </button>
               <span id="updateStatus" style="font-size:12px; color:var(--muted);">Готово к проверке обновлений</span>
-              <span id="appVersionBadge" style="display:none;">v1.0.9</span>
+              <span id="appVersionBadge" style="display:none;">v1.0.10</span>
             </div>
           </div>
         </div>
@@ -1160,14 +1160,19 @@
 
           <div style="display:flex; flex-direction:column; gap:14px;">
             <div class="glass">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                 <h3 style="font-size:14px;">Календарь</h3>
-                <span style="font-size:11px; color:#cbd5e1; font-weight:600; letter-spacing:0.6px;">ДЕКАБРЬ 2026</span>
+                <div style="display:flex; align-items:center; gap:4px;">
+                  <button class="win-btn" style="width:24px; height:24px;" title="Предыдущий месяц" onclick="shiftCalendarMonth(-1)">‹</button>
+                  <span id="calMonthLabel" style="font-size:10.5px; color:#e2e8f0; font-weight:700; letter-spacing:0.5px; min-width:96px; text-align:center;">ЯНВАРЬ 2027</span>
+                  <button class="win-btn" style="width:24px; height:24px;" title="Следующий месяц" onclick="shiftCalendarMonth(1)">›</button>
+                  <button class="btn" style="padding:2px 8px; font-size:10px; border-radius:7px;" title="Вернуться на сегодня" onclick="resetCalendarToday()">Сегодня</button>
+                </div>
               </div>
               <div class="cal-grid" id="calendarGrid"></div>
               <div style="margin-top:12px; padding:10px 12px; border-radius:11px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); font-size:12px;">
                 <div style="color:#99f6e4; font-size:10px; font-weight:700; letter-spacing:0.5px;" id="memeDayTitle">МЕМНЫЙ ДЕНЬ СЕГОДНЯ</div>
-                <div style="margin-top:3px; color:#dbe6f2;" id="memeDayText">День финального релиза года</div>
+                <div style="margin-top:3px; color:#dbe6f2;" id="memeDayText">День нового старта</div>
               </div>
             </div>
 
@@ -1235,13 +1240,29 @@
           </div>
         </div>
 
-        <div class="glass">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-            <h3>Активные процессы</h3>
-            <button class="btn" onclick="loadProcesses()">🔄 Обновить</button>
+        <div class="grid-2">
+          <div class="glass">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+              <h3>Активные процессы</h3>
+              <button class="btn" onclick="loadProcesses()">Обновить</button>
+            </div>
+            <div id="procList" class="scroll-list">
+              <div style="color:var(--muted); font-size:13px; padding:14px;">Загрузка процессов...</div>
+            </div>
           </div>
-          <div id="procList" class="scroll-list">
-            <div style="color:var(--muted); font-size:13px; padding:14px;">Загрузка процессов...</div>
+          <div class="glass" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:11px; color:var(--muted); margin-bottom:10px;">ДЕЙСТВИЕ С ПРОГРАММОЙ</div>
+              <h3 id="selProcName">Выберите процесс</h3>
+              <p id="selProcMeta" style="font-size:12px; color:var(--muted); margin-top:8px; line-height:1.6;">Нажмите на любой процесс в списке слева, чтобы завершить его, удалить программу или запустить принудительное удаление.</p>
+              <div id="procActionStatus" style="margin-top:12px; font-size:12px; color:var(--accent);"></div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:20px;">
+              <button class="btn" onclick="killSelectedProcess()">Завершить процесс</button>
+              <button class="btn btn-danger" onclick="uninstallSelectedProcess()">Удалить программу</button>
+              <button class="btn" style="border-color:rgba(245,158,11,0.4); color:#fcd34d;" onclick="forceRemoveSelectedProcess()">Принудительное удаление</button>
+              <div style="font-size:11px; color:var(--muted); text-align:center;">Если Windows пишет, что программы нет — используйте принудительное удаление.</div>
+            </div>
           </div>
         </div>
       </section>
@@ -1295,9 +1316,10 @@
               <h3 id="selAppName">Выберите программу</h3>
               <p id="selAppMeta" style="font-size:12px; color:var(--muted); margin-top:8px; line-height:1.6;">Информация о версии, размере, издателе и команде удаления появится здесь.</p>
             </div>
-            <div style="margin-top:24px;">
-              <button class="btn btn-danger" style="width:100%;" onclick="uninstallSelected()">🗑️ Удалить программу</button>
-              <div style="font-size:11px; color:var(--muted); text-align:center; margin-top:8px;">Запускает штатный деинсталлятор Windows после подтверждения.</div>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:24px;">
+              <button class="btn btn-danger" style="width:100%;" onclick="uninstallSelected()">Удалить программу</button>
+              <button class="btn" style="width:100%; border-color:rgba(245,158,11,0.4); color:#fcd34d;" onclick="forceRemoveSelectedApp()">Принудительное удаление</button>
+              <div style="font-size:11px; color:var(--muted); text-align:center; margin-top:2px;">Если штатный деинсталлятор не найден — очистит реестр и остатки.</div>
             </div>
           </div>
         </div>
@@ -1305,16 +1327,30 @@
 
       <!-- 5. АВТОЗАГРУЗКА -->
       <section class="tab-panel" id="tab-startup">
-        <div class="glass">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <h3>Программы в автозагрузке Windows</h3>
-              <span class="tag tag-blue" id="startupCountBadge">0</span>
+        <div class="grid-2">
+          <div class="glass">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <h3>Программы в автозагрузке Windows</h3>
+                <span class="tag tag-blue" id="startupCountBadge">0</span>
+              </div>
+              <button class="btn" onclick="loadStartupItems()">Обновить</button>
             </div>
-            <button class="btn" onclick="loadStartupItems()">🔄 Обновить</button>
+            <div id="startupList" class="scroll-list">
+              <div style="color:var(--muted); font-size:13px; padding:14px;">Загрузка автозагрузки...</div>
+            </div>
           </div>
-          <div id="startupList" class="scroll-list">
-            <div style="color:var(--muted); font-size:13px; padding:14px;">Загрузка автозагрузки...</div>
+          <div class="glass" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:11px; color:var(--muted); margin-bottom:10px;">УПРАВЛЕНИЕ АВТОЗАГРУЗКОЙ</div>
+              <h3 id="selStartupName">Выберите программу</h3>
+              <p id="selStartupMeta" style="font-size:12px; color:var(--muted); margin-top:8px; line-height:1.6;">Нажмите на любую запись слева, чтобы убрать её из автозагрузки Windows.</p>
+              <div id="startupActionStatus" style="margin-top:12px; font-size:12px; color:var(--accent);"></div>
+            </div>
+            <div style="margin-top:20px;">
+              <button class="btn btn-danger" style="width:100%;" onclick="removeSelectedStartup()">Убрать из автозагрузки</button>
+              <div style="font-size:11px; color:var(--muted); text-align:center; margin-top:8px;">Для системных записей HKLM могут потребоваться права администратора.</div>
+            </div>
           </div>
         </div>
       </section>
@@ -1556,61 +1592,112 @@
   }
   updateClock(); setInterval(updateClock, 10000);
 
-  // Calendar Dec 2026 + Meme Day selector
+  // ===== DYNAMIC FULL-YEAR CALENDAR (any month / year) =====
+  const monthNamesFull = ['ЯНВАРЬ','ФЕВРАЛЬ','МАРТ','АПРЕЛЬ','МАЙ','ИЮНЬ','ИЮЛЬ','АВГУСТ','СЕНТЯБРЬ','ОКТЯБРЬ','НОЯБРЬ','ДЕКАБРЬ'];
+  const monthNamesShort = ['ЯНВ','ФЕВ','МАР','АПР','МАЙ','ИЮН','ИЮЛ','АВГ','СЕН','ОКТ','НОЯ','ДЕК'];
   const memeDays = {
-    1: "День первого открытия холодильника зимой 🧊",
-    2: "День поиска второго носка 🧦",
-    3: "День «начну с понедельника» (в среду) 📅",
-    4: "День внезапного вдохновения на уборку 🧹",
-    5: "День горячего чая, который снова остыл ☕",
-    6: "День «я просто гляну одним глазком» 👀",
-    7: "День 47 открытых вкладок в браузере 🌐",
-    8: "День перезагрузки роутера 🔄",
-    9: "День споров с автоисправлением 📱",
-    10: "День внезапного желания всё переименовать 📁",
-    11: "День «это точно последний фикс» 🛠️",
-    12: "День идеального скриншота 🖼️",
-    13: "День загадочного шума кулера 💨",
-    14: "День сохранения как final_final_v2.zip 💾",
-    15: "День проверки обновлений каждые 5 минут 🔍",
-    16: "День гирлянд, запутанных в 4D 🎄",
-    17: "День мандаринового настроения 🍊",
-    18: "День чистой папки «Загрузки» (нет) 📥",
-    19: "День «у меня на ПК всё работает» 💻",
-    20: "День уютного кодинга под снег ❄️",
-    21: "День самой длинной ночи и длинной сборки 🌙",
-    22: "День горячих клавиш и холодного кофе ⌨️",
-    23: "День успешного бэкапа (почти) 🛟",
-    24: "День предновогоднего рефакторинга ✨",
-    25: "День блестящей мишуры повсюду 🎊",
-    26: "День коробок после подарков 📦",
-    27: "День внезапного порядка на рабочем столе 🖥️",
-    28: "День «осталось только запушить тег» 🚀",
-    29: "День салатного планирования 🥗",
-    30: "День финального релиза года 🏆",
-    31: "День вечного «уже скоро!» 🎆"
+    1: "День нового старта и чистого рабочего стола",
+    2: "День поиска второго носка",
+    3: "День «начну с понедельника»",
+    4: "День внезапного вдохновения на уборку",
+    5: "День горячего чая, который снова остыл",
+    6: "День «я просто гляну одним глазком»",
+    7: "День 47 открытых вкладок в браузере",
+    8: "День перезагрузки роутера",
+    9: "День споров с автоисправлением",
+    10: "День внезапного желания всё переименовать",
+    11: "День «это точно последний фикс»",
+    12: "День идеального скриншота",
+    13: "День загадочного шума кулера",
+    14: "День сохранения как final_final_v2.zip",
+    15: "День проверки обновлений каждые 5 минут",
+    16: "День чистой папки «Загрузки» (почти)",
+    17: "День хорошего аптайма",
+    18: "День идеального кабель-менеджмента",
+    19: "День «у меня на ПК всё работает»",
+    20: "День уютного кодинга",
+    21: "День горячих клавиш и кофе",
+    22: "День быстрой компиляции",
+    23: "День успешного бэкапа",
+    24: "День рефакторинга с удовольствием",
+    25: "День проверки свободного места на C:",
+    26: "День коробок после подарков",
+    27: "День внезапного порядка на рабочем столе",
+    28: "День «осталось только запушить тег»",
+    29: "День спокойного мониторинга",
+    30: "День красивого релиза",
+    31: "День подведения итогов месяца"
   };
-  const cal = document.getElementById('calendarGrid');
-  const nowDate = new Date();
-  const activeDay = (nowDate.getFullYear() === 2026 && nowDate.getMonth() === 11) ? nowDate.getDate() : 31;
-  document.getElementById('memeDayTitle').textContent = `МЕМНЫЙ ДЕНЬ СЕГОДНЯ (${activeDay} ДЕК)`;
-  document.getElementById('memeDayText').textContent = memeDays[activeDay] || 'День хорошего настроения';
-  ['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'].forEach(d => cal.innerHTML += `<div class="cal-head">${d}</div>`);
-  cal.innerHTML += '<div></div>'; // Dec 1, 2026 is Tuesday
-  for (let d = 1; d <= 31; d++) {
-    const cell = document.createElement('div');
-    cell.className = 'cal-day' + (d === activeDay ? ' today' : '');
-    cell.style.cursor = 'pointer';
-    cell.textContent = d;
-    cell.addEventListener('click', () => {
-      cal.querySelectorAll('.cal-day').forEach(el => el.classList.remove('today'));
-      cell.classList.add('today');
-      document.getElementById('memeDayTitle').textContent =
-        d === activeDay ? `МЕМНЫЙ ДЕНЬ СЕГОДНЯ (${d} ДЕК)` : `МЕМНЫЙ ДЕНЬ (${d} ДЕК)`;
-      document.getElementById('memeDayText').textContent = memeDays[d] || 'День хорошего настроения';
-    });
-    cal.appendChild(cell);
+
+  const todayReal = new Date();
+  let calYear = todayReal.getFullYear();
+  let calMonth = todayReal.getMonth();
+  let calSelected = { y: todayReal.getFullYear(), m: todayReal.getMonth(), d: todayReal.getDate() };
+
+  function updateMemeCard(y, m, d) {
+    const isToday = (y === todayReal.getFullYear() && m === todayReal.getMonth() && d === todayReal.getDate());
+    const idx = ((d + m * 3 - 1) % 31) + 1;
+    const titleEl = document.getElementById('memeDayTitle');
+    const textEl = document.getElementById('memeDayText');
+    if (titleEl) {
+      titleEl.textContent = isToday
+        ? `МЕМНЫЙ ДЕНЬ СЕГОДНЯ (${d} ${monthNamesShort[m]} ${y})`
+        : `МЕМНЫЙ ДЕНЬ (${d} ${monthNamesShort[m]} ${y})`;
+    }
+    if (textEl) textEl.textContent = memeDays[idx] || 'День хорошего настроения';
   }
+
+  function renderCalendar() {
+    const cal = document.getElementById('calendarGrid');
+    const label = document.getElementById('calMonthLabel');
+    if (!cal || !label) return;
+    label.textContent = `${monthNamesFull[calMonth]} ${calYear}`;
+    cal.innerHTML = '';
+    ['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'].forEach(d => {
+      const h = document.createElement('div');
+      h.className = 'cal-head';
+      h.textContent = d;
+      cal.appendChild(h);
+    });
+    const firstDay = new Date(calYear, calMonth, 1).getDay(); // 0=Sun..6=Sat
+    const offset = (firstDay + 6) % 7; // Monday-first offset
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    for (let i = 0; i < offset; i++) cal.appendChild(document.createElement('div'));
+    for (let d = 1; d <= daysInMonth; d++) {
+      const cell = document.createElement('div');
+      const isSelected = (calSelected.y === calYear && calSelected.m === calMonth && calSelected.d === d);
+      const isToday = (todayReal.getFullYear() === calYear && todayReal.getMonth() === calMonth && todayReal.getDate() === d);
+      cell.className = 'cal-day' + (isSelected ? ' today' : '');
+      if (isToday && !isSelected) cell.style.borderColor = 'rgba(45,212,191,0.65)';
+      cell.style.cursor = 'pointer';
+      cell.textContent = d;
+      cell.addEventListener('click', () => {
+        calSelected = { y: calYear, m: calMonth, d };
+        updateMemeCard(calYear, calMonth, d);
+        renderCalendar();
+      });
+      cal.appendChild(cell);
+    }
+  }
+
+  function shiftCalendarMonth(delta) {
+    calMonth += delta;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderCalendar();
+  }
+
+  function resetCalendarToday() {
+    const now = new Date();
+    calYear = now.getFullYear();
+    calMonth = now.getMonth();
+    calSelected = { y: calYear, m: calMonth, d: now.getDate() };
+    updateMemeCard(calYear, calMonth, now.getDate());
+    renderCalendar();
+  }
+
+  updateMemeCard(calSelected.y, calSelected.m, calSelected.d);
+  renderCalendar();
 
   // Live High-DPI Smooth Bezier Chart (Teal CPU & Lilac RAM)
   const canvas = document.getElementById('perfCanvas');
@@ -1780,8 +1867,41 @@
     return (i >= 2 ? n.toFixed(1) : Math.round(n)) + ' ' + units[i];
   }
 
-  // ===== PC ASSISTANT (real processes & gauges) =====
+  // ===== PC ASSISTANT (real processes + kill / uninstall / force-remove) =====
   let procsLoaded = false;
+  let procsData = [];
+  let selectedProc = null;
+
+  function renderProcList() {
+    const list = document.getElementById('procList');
+    if (!procsData.length) {
+      list.innerHTML = '<div style="color:var(--muted); padding:12px;">Процессы не найдены.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    procsData.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'row-item' + (selectedProc && selectedProc.pid === p.pid ? ' selected' : '');
+      div.style.cursor = 'pointer';
+      div.innerHTML =
+        `<div style="min-width:0; padding-right:8px;"><strong>${escHtml(p.name)}.exe</strong>` +
+        `<div style="font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:260px;">${escHtml(p.path || 'Системный процесс')}</div></div>` +
+        `<span style="color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap;">RAM: <strong style="color:#fff;">${p.memMb} МБ</strong> • PID ${p.pid}</span>`;
+      div.onclick = () => {
+        selectedProc = p;
+        document.getElementById('selProcName').textContent = p.name + '.exe';
+        document.getElementById('selProcMeta').innerHTML =
+          `PID: <strong>${p.pid}</strong><br>` +
+          `Память: <strong>${p.memMb} МБ</strong><br>` +
+          `CPU время: <strong>${p.cpuSec} с</strong><br>` +
+          `Путь: <span style="word-break:break-all;">${escHtml(p.path || 'Недоступен / системный')}</span>`;
+        document.getElementById('procActionStatus').textContent = '';
+        renderProcList();
+      };
+      list.appendChild(div);
+    });
+  }
+
   async function loadProcesses() {
     const list = document.getElementById('procList');
     try {
@@ -1794,12 +1914,9 @@
       document.getElementById('asstRamVal').textContent = ram + '%';
       document.getElementById('asstRamRing').style.background = `conic-gradient(#10b981 ${ram}%, rgba(255,255,255,0.08) 0)`;
       document.getElementById('asstRamDesc').textContent = `${data.ramUsedGb} ГБ из ${data.ramTotalGb} ГБ`;
-      const procs = data.processes || [];
-      document.getElementById('asstProcCount').textContent = procs.length;
-      list.innerHTML = procs.map(p =>
-        `<div class="row-item"><span><strong>${escHtml(p.name)}.exe</strong></span><span style="color:var(--muted); font-variant-numeric:tabular-nums;">RAM: <strong style="color:#fff;">${p.memMb} МБ</strong> &nbsp;|&nbsp; CPU: ${p.cpuSec} с &nbsp;|&nbsp; PID: ${p.pid}</span></div>`
-      ).join('') || '<div style="color:var(--muted); padding:12px;">Процессы не найдены.</div>';
-      // Update C: gauge too
+      procsData = data.processes || [];
+      document.getElementById('asstProcCount').textContent = procsData.length;
+      renderProcList();
       const drives = await invokeTauri('get_drives').catch(() => []);
       const c = (drives || []).find(d => String(d.name).toUpperCase().startsWith('C'));
       if (c && c.total > 0) {
@@ -1813,7 +1930,84 @@
     }
   }
 
-  // ===== UNINSTALL MASTER (ALL real Windows programs) =====
+  function findMatchingInstalledApp(proc) {
+    const lowName = (proc.name || '').toLowerCase();
+    const lowPath = (proc.path || '').toLowerCase();
+    return apps.find(a => {
+      const an = (a.name || '').toLowerCase();
+      const loc = (a.installLocation || '').toLowerCase();
+      if (loc && lowPath && lowPath.startsWith(loc)) return true;
+      return lowName.length >= 3 && (an.includes(lowName) || lowName.includes(an.split(' ')[0]));
+    }) || null;
+  }
+
+  async function killSelectedProcess() {
+    if (!selectedProc) return alert('Сначала выберите процесс слева.');
+    if (!confirm(`Завершить процесс «${selectedProc.name}.exe» (PID ${selectedProc.pid})?`)) return;
+    try {
+      const msg = await invokeTauri('kill_process', { pid: selectedProc.pid });
+      document.getElementById('procActionStatus').textContent = msg;
+      selectedProc = null;
+      setTimeout(loadProcesses, 400);
+    } catch (e) {
+      alert('Ошибка завершения: ' + (e.message || e));
+    }
+  }
+
+  async function uninstallSelectedProcess() {
+    if (!selectedProc) return alert('Сначала выберите процесс слева.');
+    const statusEl = document.getElementById('procActionStatus');
+    if (!appsLoaded) {
+      try { apps = await invokeTauri('list_installed_apps'); appsLoaded = true; } catch (_) {}
+    }
+    const match = findMatchingInstalledApp(selectedProc);
+    if (!match || !match.uninstall) {
+      const doForce = confirm(`Программа для «${selectedProc.name}.exe» не найдена в списке удаления Windows.\n\nЗапустить принудительное удаление?`);
+      if (doForce) await forceRemoveSelectedProcess();
+      return;
+    }
+    if (!confirm(`Найдена программа «${match.name}».\nЗапустить штатное удаление?`)) return;
+    try {
+      const res = await invokeTauri('uninstall_app', { uninstallString: match.uninstall });
+      if (res && res.ok) {
+        statusEl.textContent = res.message || 'Деинсталлятор запущен.';
+      } else {
+        const doForce = confirm(`${res?.message || 'Программа не найдена.'}\n\nЗапустить принудительное удаление «${match.name}»?`);
+        if (doForce) await forceRemoveSelectedProcess(match);
+      }
+    } catch (e) {
+      const doForce = confirm(`Ошибка удаления: ${e.message || e}\n\nЗапустить принудительное удаление?`);
+      if (doForce) await forceRemoveSelectedProcess(match);
+    }
+  }
+
+  async function forceRemoveSelectedProcess(forcedMatch) {
+    if (!selectedProc) return alert('Сначала выберите процесс слева.');
+    const match = forcedMatch || findMatchingInstalledApp(selectedProc);
+    const removeFiles = confirm(
+      `Принудительное удаление «${match ? match.name : selectedProc.name + '.exe'}»:\n` +
+      `• Процесс PID ${selectedProc.pid} будет остановлен\n` +
+      (match?.regPath ? `• Запись в реестре будет удалена\n` : '') +
+      `\nНажмите «OK», чтобы также удалить папку программы (если она безопасна), или «Отмена» — удалить только процесс и запись в реестре.`
+    );
+    try {
+      const res = await invokeTauri('force_remove_app', {
+        name: match ? match.name : selectedProc.name,
+        regPath: match?.regPath || null,
+        installLocation: match?.installLocation || null,
+        killPid: selectedProc.pid,
+        exePath: selectedProc.path || null,
+        removeFiles
+      });
+      document.getElementById('procActionStatus').textContent = res.message || 'Выполнено.';
+      appsLoaded = false;
+      setTimeout(loadProcesses, 500);
+    } catch (e) {
+      alert('Ошибка принудительного удаления: ' + (e.message || e));
+    }
+  }
+
+  // ===== UNINSTALL MASTER (ALL real Windows programs + force remove) =====
   let apps = [];
   let appsLoaded = false;
   let selectedApp = null;
@@ -1851,6 +2045,7 @@
       const sizeStr = a.sizeKb > 0 ? formatBytes(a.sizeKb * 1024) : '—';
       const div = document.createElement('div');
       div.className = 'row-item' + (selectedApp && selectedApp.name === a.name ? ' selected' : '');
+      div.style.cursor = 'pointer';
       div.innerHTML = `<div style="min-width:0; padding-right:10px;"><strong style="display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(a.name)}</strong><div style="font-size:11px;color:var(--muted);">${escHtml(a.publisher || 'Неизвестно')}${a.version ? ' • v' + escHtml(a.version) : ''}</div></div><span style="white-space:nowrap; font-variant-numeric:tabular-nums;">${sizeStr}</span>`;
       div.onclick = () => {
         selectedApp = a;
@@ -1859,7 +2054,7 @@
           `Издатель: <strong>${escHtml(a.publisher || 'Неизвестно')}</strong><br>` +
           `Версия: <strong>${escHtml(a.version || '—')}</strong><br>` +
           `Размер: <strong>${sizeStr}</strong><br>` +
-          `Деинсталлятор: <span style="color:${a.uninstall ? 'var(--green)' : 'var(--amber)'};">${a.uninstall ? 'Доступен' : 'Не указан'}</span>`;
+          `Деинсталлятор: <span style="color:${a.uninstall ? 'var(--green)' : 'var(--amber)'};">${a.uninstall ? 'Доступен' : 'Не указан (доступно принудительное)'}</span>`;
         filterApps();
       };
       list.appendChild(div);
@@ -1868,30 +2063,124 @@
 
   async function uninstallSelected() {
     if (!selectedApp) return alert('Сначала выберите программу из списка.');
-    if (!selectedApp.uninstall) return alert('У этой программы не указана команда удаления в реестре.');
+    if (!selectedApp.uninstall) {
+      const doForce = confirm(`У «${selectedApp.name}» не указана команда удаления — похоже, программа уже удалена.\n\nЗапустить принудительное удаление записи и остатков?`);
+      if (doForce) await forceRemoveSelectedApp();
+      return;
+    }
     if (!confirm(`Запустить удаление «${selectedApp.name}»?`)) return;
     try {
-      await invokeTauri('uninstall_app', { uninstallString: selectedApp.uninstall });
+      const res = await invokeTauri('uninstall_app', { uninstallString: selectedApp.uninstall });
+      if (res && !res.ok) {
+        const doForce = confirm(`${res.message}\n\nЗапустить принудительное удаление «${selectedApp.name}»?`);
+        if (doForce) await forceRemoveSelectedApp();
+      }
     } catch (e) {
-      alert('Ошибка запуска деинсталлятора: ' + (e.message || e));
+      const doForce = confirm(`Ошибка запуска деинсталлятора: ${e.message || e}\n\nЗапустить принудительное удаление «${selectedApp.name}»?`);
+      if (doForce) await forceRemoveSelectedApp();
     }
   }
 
-  // ===== STARTUP (real registry Run entries) =====
+  async function forceRemoveSelectedApp() {
+    if (!selectedApp) return alert('Сначала выберите программу из списка.');
+    const removeFiles = confirm(
+      `Принудительное удаление «${selectedApp.name}»:\n` +
+      `Нажмите «OK», чтобы удалить запись в реестре И папку программы (если безопасна),\n` +
+      `или «Отмена» — удалить только запись из списка программ Windows.`
+    );
+    try {
+      const res = await invokeTauri('force_remove_app', {
+        name: selectedApp.name,
+        regPath: selectedApp.regPath || null,
+        installLocation: selectedApp.installLocation || null,
+        killPid: null,
+        exePath: null,
+        removeFiles
+      });
+      alert(res.message || 'Готово.');
+      selectedApp = null;
+      document.getElementById('selAppName').textContent = 'Выберите программу';
+      document.getElementById('selAppMeta').textContent = 'Список обновляется...';
+      await loadInstalledApps();
+    } catch (e) {
+      alert('Ошибка принудительного удаления: ' + (e.message || e));
+    }
+  }
+
+  // ===== STARTUP (real registry Run + Startup folders, click to remove) =====
   let startupLoaded = false;
+  let startupItems = [];
+  let selectedStartup = null;
+
+  function renderStartupList() {
+    const list = document.getElementById('startupList');
+    document.getElementById('startupCountBadge').textContent = startupItems.length;
+    if (!startupItems.length) {
+      list.innerHTML = '<div style="color:var(--muted); padding:14px;">Записи автозагрузки не найдены.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    startupItems.forEach((it, idx) => {
+      const div = document.createElement('div');
+      const isSel = selectedStartup && selectedStartup.name === it.name && selectedStartup.location === it.location;
+      div.className = 'row-item' + (isSel ? ' selected' : '');
+      div.style.cssText = 'cursor:pointer; flex-direction:column; align-items:flex-start; gap:5px;';
+      div.innerHTML =
+        `<div style="display:flex; width:100%; justify-content:space-between; align-items:center; gap:8px;">` +
+        `<strong>${escHtml(it.name)}</strong>` +
+        `<div style="display:flex; gap:6px; align-items:center;">` +
+        `<span class="tag tag-blue">${escHtml(it.location)}</span>` +
+        `<button class="btn" style="padding:3px 9px; font-size:11px; border-color:rgba(248,113,113,0.4); color:#fca5a5;" data-rm="${idx}">Убрать</button>` +
+        `</div></div>` +
+        `<div style="font-size:11px; color:var(--muted); word-break:break-all;">${escHtml(it.command)}</div>`;
+      div.onclick = (e) => {
+        if (e.target.closest('button[data-rm]')) {
+          e.stopPropagation();
+          selectedStartup = it;
+          removeSelectedStartup();
+          return;
+        }
+        selectedStartup = it;
+        document.getElementById('selStartupName').textContent = it.name;
+        document.getElementById('selStartupMeta').innerHTML =
+          `Расположение: <strong>${escHtml(it.location)}</strong><br>` +
+          `Тип: <strong>${it.itemType === 'folder' ? 'Папка автозагрузки' : 'Реестр Windows'}</strong><br>` +
+          `Команда: <span style="word-break:break-all;">${escHtml(it.command)}</span>`;
+        document.getElementById('startupActionStatus').textContent = '';
+        renderStartupList();
+      };
+      list.appendChild(div);
+    });
+  }
+
   async function loadStartupItems() {
     const list = document.getElementById('startupList');
     try {
-      const items = await invokeTauri('list_startup_items');
+      startupItems = await invokeTauri('list_startup_items');
       startupLoaded = true;
-      document.getElementById('startupCountBadge').textContent = items.length;
-      list.innerHTML = items.map(it =>
-        `<div class="row-item" style="flex-direction:column; align-items:flex-start; gap:4px;">` +
-        `<div style="display:flex; width:100%; justify-content:space-between; gap:8px;"><strong>${escHtml(it.name)}</strong><span class="tag tag-blue">${escHtml(it.location)}</span></div>` +
-        `<div style="font-size:11px; color:var(--muted); word-break:break-all;">${escHtml(it.command)}</div></div>`
-      ).join('') || '<div style="color:var(--muted); padding:14px;">Записи автозагрузки не найдены.</div>';
+      renderStartupList();
     } catch (e) {
       list.innerHTML = `<div style="color:#fca5a5; padding:14px;">${escHtml(e.message || e)}</div>`;
+    }
+  }
+
+  async function removeSelectedStartup() {
+    if (!selectedStartup) return alert('Сначала выберите программу из списка автозагрузки.');
+    if (!confirm(`Убрать «${selectedStartup.name}» из автозагрузки Windows?`)) return;
+    try {
+      const msg = await invokeTauri('remove_startup_item', {
+        name: selectedStartup.name,
+        itemType: selectedStartup.itemType || 'registry',
+        regPath: selectedStartup.regPath || null,
+        filePath: selectedStartup.filePath || null
+      });
+      document.getElementById('startupActionStatus').textContent = msg;
+      selectedStartup = null;
+      document.getElementById('selStartupName').textContent = 'Выберите программу';
+      document.getElementById('selStartupMeta').textContent = 'Запись успешно удалена из автозагрузки.';
+      await loadStartupItems();
+    } catch (e) {
+      alert(e.message || String(e));
     }
   }
 
